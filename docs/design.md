@@ -1,6 +1,6 @@
 # peerdoc: functional documentation checked against the code — design
 
-Date: 2026-12-06. Status: approved 2026-12-07, implemented; dry run done by the user the same day (results and the few paths still unexercised: `docs/verification-report.md`). Revised twice after external reviews (see "Review log").
+Date: 2026-12-06. Status: approved 2026-12-07, implemented; dry run done by the user the same day (results and the few paths still unexercised: `docs/verification-report.md`). Revised twice after external reviews (see "Review log"). Changed on 2026-12-08 by [compact-sheets-design.md](compact-sheets-design.md): rule tables and a collapsed box in the sheets.
 
 `peerdoc` is a working name. It was drafted inside the peerloop repository and is meant to be its own git repository: nothing in it may depend on living inside peerloop.
 
@@ -172,6 +172,8 @@ Four clauses:
 - **Anomalies file.** The entries for this feature are checked for accuracy: each must be real and carry `path:line` evidence. Implementation vocabulary is allowed there, not in the sheet. The file is not meant to be exhaustive: a code defect the user cannot see and that is not listed (dead code, a missing test, a code smell) is a remark, never a reason for `CHANGES_REQUIRED`. This overrides the general review criteria of the Critic's prompt. No secret value (key, token, password) is ever copied into the sheet or the anomalies file; the entry names where it is.
 - **Review.** Check the statements one by one. For each defect, quote the sheet and give `path:line` evidence. Requirements 1 to 5 are substantive; a gap on 6 alone is a style remark.
 
+Changed on 2026-12-08. One test, read in the code, says where each item of a sheet goes: the rights and the thresholds in two tables, minor details in a collapsed box, the rest in the text. A box item missing from the sheet is not a defect and is not reported, and where an item sits never blocks approval. This supersedes, where they differ, the bullets above for requirements 2, 3, 4 and 6, "Level of detail", "Error cases" and "Review". Full design: [compact-sheets-design.md](compact-sheets-design.md).
+
 ### Map spec template (`map-spec.md`)
 
 For the README, which is not a feature sheet. Same scope clause, on `docs/functional/README.md`. Blocking criteria: every feature sheet that exists (`docs/functional/<module>/<feature>.md`; not the README itself, nor `open-questions.md`) appears and links to its file, and no link points to a sheet that does not exist; a feature of the inventory that has no sheet yet may be listed as planned, without a link, or be absent; the overview, the interaction diagram and the glossary say nothing the code or the sheets contradict; the Intent and Form requirements of the sheet spec apply. The plan file gives the list of existing sheets and the inventory.
@@ -188,6 +190,8 @@ Six sections, kept from the original skill, titles translated into the documenta
 6. User entry points.
 
 Text carries the rules; Mermaid diagrams carry flow, data and state. Changed from the original: a diagram appears only where it shows something (no state diagram for an object without states, no entity diagram for a feature without data). A section with nothing to say says so in one line.
+
+Changed on 2026-12-08. The outline stays six sections. "How it works" tells the journey, then gives the rights and the thresholds in two tables, each only when the feature has such rules. Minor details go in one collapsed box at the end of the section they belong to. Full design: [compact-sheets-design.md](compact-sheets-design.md).
 
 ### Anomalies
 

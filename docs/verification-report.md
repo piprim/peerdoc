@@ -41,6 +41,18 @@ Without the skill, a session asked to "write functional documentation for this p
 | Critic exit other than 0 or 10 stops the run | passed | by the human, 2026-12-07; see "Found by the dry run" |
 | Marker placed after the title by the skill | not run | written in the skill; the site side is checked above |
 | ASCII kebab-case names, collisions | not run | written in the skill; the peerloop inventory raised no collision |
+| Compact sheets: `sheet-spec.md` placeholders | passed | 2026-12-08, `grep -o '{{[^}]*}}'`: `{{FEATURE}}`, `{{LANGUAGE}}`, `{{SHEET_PATH}}` and nothing else |
+| Compact sheets: the test is the same in `SKILL.md` and `sheet-spec.md` | passed | `diff` of the block from "One test per rule" to "Always in the visible text", the one adapted phrase apart: no difference |
+| Rights and Thresholds tables under bold labels | passed | test sheet, locale `fr`: 4 `<table` in the built page (2 in "How it works", the main error table, the one in the box) |
+| Collapsed box: closed by default | passed | 3 `<details … data-collapsed="true">`, none `open`; summary "Détails" kept |
+| Box after a list, after a table, and at the end of the file | passed | all three render; no raw `<details>` or `<summary>` text in the page |
+| Heading after a box stays a heading | passed | `<h2>` for sections 5 and 6, both in the table of contents |
+| Nothing from a box in the table of contents | passed | contents list: sections 1, 2, 5, 6 only; the bold label renders as `<strong>` in the box |
+| `<`, `{` and `` `<placeholder>` `` survive inside a box | passed | `&lt;name&gt;` and "a bare &lt; and a bare {" in the built page |
+| Relative link inside a box | passed | `./other.md` becomes `href="/mod/other"`; `./missing.md`: build exit 1, "couldn't be resolved" |
+| Box opens, tables styled inside | not run | no browser in the session: left to the human |
+| The Critic stops asking for box items | not run | seen on the next real run (compact-sheets-design.md, "Check before done") |
+| Fresh `npm install` of the template, without a lockfile | failed, not fixed | 2026-12-08: 404 on `minimizer-webpack-plugin-5.16.0.tgz`, a transitive dependency whose newest version is listed but not downloadable. `npm ci` with a lockfile made earlier the same day (5.15.0) works. Outside this change; may clear on its own |
 
 How the precondition cases were built: clones of peerloop on a branch `work`, with the fixture files (`.peerloop.json`, `docs-site/`) hidden from `git status` through `.git/info/exclude` rather than committed. The session that wrote the plugin was not allowed to commit. One consequence: the foreign `docs-site/` case was tested with an ignored folder, not a tracked one.
 
@@ -89,6 +101,8 @@ claude --plugin-dir <peerdoc>
 3. **Second run.** Same command. Expected: the checkpoint shows the two sheets as approved and proposes only the others; decline them. No Critic pass, no new sheet commit.
 4. **Forced re-loop.** Add the line `- seeded note: keep me` under `## Decision Log` in `.peerdoc/<module>-<feature>-plan.md` for one sheet, then `/peerdoc:functional-doc English docs/functional/<module>/<feature>.md`. Expected: the sheet goes through the loop; the seeded line is still there; `grep '^## ' docs/functional-anomalies.md | sort | uniq -d` and the same on `docs/functional/open-questions.md` print nothing.
 5. **Critic failure.** During a pass, cut the network or interrupt `peerloop`. Expected: the skill stops, shows the error, says the sheet is uncommitted, and does not mark it as not approved.
+
+Open one sheet that has a box in the built site (`cd docs-site && npm run start`): the box is closed, it opens, and the tables inside are styled. Then, after the first push, look at the same sheet on GitHub, which draws the box its own way.
 
 ## Before a first push
 
