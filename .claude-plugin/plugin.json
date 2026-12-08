@@ -1,0 +1,13 @@
+{
+  "name": "peerdoc",
+  "displayName": "Peerdoc",
+  "version": "0.1.0",
+  "description": "Functional documentation of a project, each sheet checked against the code by an independent critic (peerloop).",
+  "skills": [
+    "./skills"
+  ],
+  "author": {
+    "name": "Philippe Ivaldi",
+    "url": "https://github.com/piprim"
+  }
+}

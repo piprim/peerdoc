@@ -1,0 +1,5 @@
+{
+  "name": "peerdoc",
+  "owner": { "name": "Philippe Ivaldi" },
+  "plugins": [{ "name": "peerdoc", "source": "./" }]
+}

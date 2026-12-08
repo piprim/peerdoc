@@ -1,0 +1,295 @@
+---
+name: functional-doc
+description: Use when asked to write or refresh functional (business) documentation of the current project for product teams, with every sheet checked against the code by an independent read-only critic (peerloop).
+---
+
+# Functional documentation, checked against the code
+
+You write functional documentation of the current project for product and business readers. You are the Builder. The Critic is another model, run read-only by the `peerloop` CLI: it checks each sheet against the code, and you fix the sheet until the Critic approves it.
+
+The documentation says only what the code does. What the code cannot tell is asked, never invented.
+
+Files that come with this skill, in `${CLAUDE_PLUGIN_ROOT}/skills/functional-doc/`:
+
+- `sheet-spec.md`: the specification given to the Critic for a feature sheet;
+- `map-spec.md`: the specification given to the Critic for the map (`README.md`);
+- `site/`: the template of the Docusaurus site.
+
+## Arguments
+
+All optional, in any order:
+
+- a language, by name or tag, to write the documentation in;
+- a scope, one module or one feature, to limit the run;
+- the path of an existing sheet, to send it through the loop again whatever its state.
+
+## What you produce
+
+In the documented project:
+
+```
+docs/functional/README.md              the map: overview, modules with links, interaction diagram, glossary, peerdoc mention
+docs/functional/<module>/<feature>.md  one sheet per feature
+docs/functional/open-questions.md      for the business: what the code cannot tell
+docs/functional-anomalies.md           for developers: anomalies with path:line evidence. Not in the site.
+docs-site/                             Docusaurus site that renders docs/functional/
+.peerdoc/                              working files, excluded from git
+```
+
+These names are fixed. Module and feature names in paths are ASCII kebab-case whatever the documentation language; titles and contents are in the documentation language. Links between pages are relative `.md` links.
+
+## Never
+
+- Never merge, never push, never commit anywhere but on the `peerdoc/functional-doc` branch.
+- Never commit under an identity the human did not configure: no `--author`, no `-c user.name=…`, no `GIT_AUTHOR_*` set by you.
+- Never edit the user's peerloop configuration. Never download or install peerloop.
+- Never wire the site into a build, a deployment or CI.
+- Never copy a secret value (key, token, password) into any file. Name where it is.
+- Never call an approved sheet error-free. Approval means one independent reader found nothing left.
+- Never report a sheet that was not approved as done.
+- Never invent who uses a feature or why.
+
+## The run
+
+Steps 1 to 5 write nothing, in the project or in `.git/`, apart from creating the branch in step 3. A run that stops there leaves no trace.
+
+### 1. Preconditions
+
+Stop, and say which one failed, unless all of these hold:
+
+1. The directory is a git repository with at least one commit, and it is the root of that repository (`git rev-parse --show-toplevel`). Every path below is relative to it; if you are in a sub-directory, stop and say so.
+2. `peerloop` and `agy` are on `PATH` (`command -v peerloop agy`). If `peerloop` is missing, say that the peerloop CLI must be installed on `PATH`, and that the peerloop plugin alone does not provide it.
+3. The working tree is clean. Check with exactly `git status --porcelain=v1 --untracked-files=all`, so that the user's git configuration cannot hide untracked files. It must print nothing.
+4. The effective `critic.withRoborev` is not `true`. Read `.peerloop.json` at the project root: if it has the key `critic.withRoborev`, that value decides, and `false` is a valid value. Otherwise read `~/.config/peerloop/config.json`. Otherwise it is `false`. With it on, the Critic would not check the sheet against its specification.
+5. git has an author identity for commits: `git var GIT_AUTHOR_IDENT` succeeds. If it fails, stop and ask the human to configure one (`git config user.name`, `git config user.email`). Never take an identity from the history, and never pass one on the command line. Not needed in the no-commit fallback.
+6. Nothing foreign is in the way. Stop, list the files and ask the human what to do if:
+   - `docs-site/` exists and its `docusaurus.config.js` is missing or does not read `../docs/functional`;
+   - `docs/functional/` holds any file that is neither `README.md`, `open-questions.md`, nor a `<module>/<feature>.md` sheet. A file at that depth counts as a sheet if `.peerdoc/inventory.md` lists it, if `README.md` links to it, or if it has the six sections below. A mix of sheets and foreign files also stops.
+
+   Never overwrite such files.
+
+If the human forbids commits, see "No-commit fallback" before going on.
+
+### 2. Language
+
+If `docs/functional/` already has sheets, keep their language. Otherwise use the argument, or ask once. Derive the matching locale tag for the site (`fr`, `en`, `pt-BR`).
+
+### 3. Branch
+
+All work happens on the branch `peerdoc/functional-doc`:
+
+- it is the current branch: resume;
+- it does not exist: create it from the current `HEAD` (`git checkout -b peerdoc/functional-doc`);
+- it exists and is not the current branch: stop and ask the human whether to switch to it and resume, or to delete or rename it first. Do not switch on your own.
+
+### 4. Identify the project
+
+Name and technical stacks, from the manifests and the README.
+
+### 5. Inventory
+
+List the entry points before writing anything: routes and pages (public ones included), commands and options, scheduled tasks, configuration keys, API endpoints. A project without screens has entry points too.
+
+Group them into features, and features into modules.
+
+- Every feature that carries a business or regulatory rule gets a sheet, even a cross-cutting one.
+- Technical failures that are handled the same way everywhere (service unavailable, network error, expired session) get one cross-cutting sheet, if the project has such handling.
+- If `.peerdoc/inventory.md` exists, start from it. If sheets already exist, read them first and keep their paths, so that a feature is not documented twice under a new name.
+- Turn names into ASCII kebab-case for paths: transliterate accents and other scripts, replace spaces. If two features end up with the same path, give them distinct names now.
+- Explore with whatever the project already uses to navigate code (an index, a graph), or by reading.
+
+See "Where rules live" for where to look.
+
+### 6. Checkpoint
+
+Show the human:
+
+- the list of sheets to write, by module, with their paths, and the sheets that already exist with their state (approved, not approved);
+- any name you changed to avoid a collision;
+- a rough duration: between 10 and 40 minutes per sheet (6 to 15 measured on a small command-line tool, about 40 on one feature of a web application). If earlier runs of this project gave you a duration, use it instead;
+- the reminder that the Critic sends the code it reads to an outside service;
+- the advice to do a long list in batches of one module per session: git records which sheets are done.
+
+Wait for their agreement. They may trim the list.
+
+Then, and only then, start writing:
+
+1. Add `.peerdoc/` to the file given by `git rev-parse --git-path info/exclude`, if that line is not already there.
+2. Save the inventory in `.peerdoc/inventory.md`: on the first line the documentation language and the locale tag, then a table `module | feature | sheet path | entry points`. It holds every feature, not only those of this run: if the file exists, update it and keep the rows that are not part of this run.
+
+### 7. Each sheet
+
+One sheet at a time, never two in parallel:
+
+1. Write the sheet (see "The sheet") and its entries in `docs/functional-anomalies.md` (see "Anomalies").
+2. Take them through the loop (see "The loop").
+3. On approval, write the feature's section in `docs/functional/open-questions.md` (see "Open questions"), then commit: `git add` the sheet, and the anomalies file and `open-questions.md` if they exist, naming each file, never `git add -A`; message `docs(functional): <feature>`.
+
+In the anomalies file and in `open-questions.md` a feature has one section. Add it the first time, replace it when the sheet is looped again. Never duplicate it.
+
+### 8. The map
+
+Write `docs/functional/README.md` in the documentation language: an overview, the modules with links to their sheets, a diagram of the interactions between modules, a glossary of the business terms.
+
+End it with this line, translated into the documentation language, in italics: "Generated with [peerdoc](https://github.com/piprim/peerdoc). Each sheet is checked against the code by an independent reader; a sheet that was not approved says so at its top." An existing map that lacks the line gets it the next time its text changes, not before.
+
+- It links only to sheets that exist. A feature of the inventory with no sheet yet is listed as planned, without a link, or left out.
+- Take it through the loop with `map-spec.md`, then commit it (`docs(functional): map`).
+- In every run that added or changed a sheet, and whenever it is missing or does not list every existing sheet, bring it up to date. Loop it again only if its text changed (`git status --porcelain=v1 -- docs/functional/README.md` prints a line): an unchanged map was already approved, and a new pass would only cost time.
+- The map is never dropped. If it hits the round limit and the human keeps it, it is committed like a sheet kept unapproved, with the same marker and sentence.
+
+### 9. The site
+
+1. If `docs-site/` is absent, copy `${CLAUDE_PLUGIN_ROOT}/skills/functional-doc/site/` to `docs-site/` (including its `.gitignore`). In `docs-site/docusaurus.config.js`, replace each `__PROJECT_NAME__` and each `__LOCALE__` with the JSON encoding of the value, quotes included: `"My project"`, `"fr"`. The JSON encoding keeps a quote or a backslash in a name from breaking the file.
+2. If `docs-site/node_modules` is missing, install, inside `docs-site/`: `npm ci` when `package-lock.json` exists, `npm install` otherwise.
+3. Build: `npm run build` inside `docs-site/`. The build is the link check: a broken link fails it. Fix the documentation, not the configuration. A fix that only repairs a link does not need the loop: commit the files you changed, by name (`docs(functional): fix links`).
+4. If `docs-site/` has new or changed files (`git status --porcelain=v1 --untracked-files=all -- docs-site`), commit them, lockfile included: `docs(functional): site`. Nothing generated is committed; the template's `.gitignore` sees to it.
+
+If Node is missing, or the install fails (no network), delete `docs-site/node_modules` if the install left one, keep the template and the Markdown, commit the template, say why the build was skipped, and print the commands to run by hand.
+
+### 10. Report
+
+Tell the human:
+
+- the sheets approved and the sheets not approved;
+- the remarks left by approving reviews and not applied, sheet by sheet, with the path of each review;
+- the number of anomalies, with the warning that `docs/functional-anomalies.md` may hold security findings and should be read before the branch is pushed;
+- that "approved" means one independent reader found nothing left, not that the sheets are free of errors;
+- how to look at the site: `cd docs-site && npm run start`;
+- this rule, to paste into the specification of any later change or into the project's agent instructions. It only holds while `critic.withRoborev` is off:
+
+  > If this change alters behaviour described in `docs/functional/`, update the affected sheet in the same change.
+
+At the end of a run that was not stopped by an error, `git status --porcelain=v1 --untracked-files=all` prints nothing.
+
+## The loop
+
+For one sheet, with `<id>` standing for `<module>-<feature>`:
+
+1. **Specification.** Copy `${CLAUDE_PLUGIN_ROOT}/skills/functional-doc/sheet-spec.md` to `.peerdoc/<id>-spec.md`, replacing `{{SHEET_PATH}}`, `{{FEATURE}}` and `{{LANGUAGE}}`. `{{FEATURE}}` is the exact text of the feature's heading in the anomalies file, `<module> / <feature>`, so that two modules with a feature of the same name cannot be confused.
+2. **Plan.** Write `.peerdoc/<id>-plan.md`:
+
+   ```markdown
+   # Sheet plan: <feature>
+
+   ## Entry points
+   - ...
+
+   ## Source areas
+   - path/to/area
+
+   ## Decision Log
+   ```
+
+   If the file exists, refresh the first two sections and keep `## Decision Log` as it is: it holds the findings already rejected, with their reasons.
+3. **Critic pass**, starting at round 1:
+
+   ```sh
+   PEERLOOP_TIMEOUT_SECONDS="${PEERLOOP_TIMEOUT_SECONDS:-1800}" peerloop critic code \
+     --spec .peerdoc/<id>-spec.md --plan .peerdoc/<id>-plan.md --round <n> \
+     --out .peerdoc/reviews/<id>-round-<n>.md
+   ```
+
+   A pass can take more than ten minutes. Run it in the background or with the longest timeout you have. **Edit no file until it exits**: any change to the working tree during a pass fails it.
+4. **Read the exit code.**
+   - `0`: approved. From this point change nothing in the sheet or in its anomalies entries: what is committed is exactly what the Critic read. An approving review may still carry remarks; do not apply them, not even an anomaly it mentions. List them in the final report, with the path of the review, so that the human can ask for the sheet to be looped again.
+   - `10`: changes required. Read the review. Check each finding in the code before you apply it. Fix the sheet and the anomalies entries. Record each finding you reject, with its reason, under `## Decision Log` in the plan. Run the next round.
+   - Any other code (`1` runtime failure, `2` usage or configuration, `130` interrupted): this is neither a round nor a verdict. Stop, show the human the error, and do not mark the sheet as not approved. The sheet stays uncommitted: say so, and say that the working tree is now dirty. Once the cause is fixed, run the same round again in this session. A new run would refuse to start on the dirty tree: before one, the human commits these files or removes them.
+5. **Round limit.** After 4 rounds without approval, stop and ask the human: go on, drop this attempt, or keep the sheet unapproved. To drop: if the sheet was already committed, restore it and the anomalies file from `HEAD` (`git checkout HEAD -- <files>`); otherwise delete it and its anomalies entries, and delete the anomalies file if nothing else is left in it.
+
+When you fix a sheet, do not let it turn into a bug report: the "Error cases" rule of "The sheet" applies to every round.
+
+**A sheet kept unapproved** is committed, so that nothing uncommitted leaks into the next sheet's review:
+
+- put the marker `<!-- peerdoc:not-approved -->` on the line right after the sheet's `# Title` line. Never before the title, and never inside YAML front matter if the sheet has one: the site would lose the page title;
+- under the title, add one sentence in italics, in the documentation language, meaning: "This sheet has not been approved by the independent review; it may contain errors.";
+- add ` (unverified)` to the heading of its section in the anomalies file;
+- `git add` the sheet and the anomalies file, by name, and commit with the message `docs(functional): <feature> (not approved)`.
+
+**The map** goes through the same loop with `<id>` = `map`: `.peerdoc/map-spec.md` is `map-spec.md` with `{{LANGUAGE}}` replaced, and `.peerdoc/map-plan.md` has the sections `## Existing sheets` (paths), `## Inventory` (every feature, with or without a sheet) and `## Decision Log`. The first two are refreshed in every run; the Decision Log is kept.
+
+## Running it again
+
+There is no state file: git is the state.
+
+- A committed sheet is approved, unless it carries the marker `<!-- peerdoc:not-approved -->`.
+- A later run skips the approved sheets, and writes the missing ones and the unapproved ones.
+- A sheet named as argument goes through the loop again whatever its state.
+- When an unapproved sheet is approved in a later run, remove the marker, the sentence under the title and the ` (unverified)` flag in the anomalies file.
+
+## No-commit fallback
+
+If the human forbids commits, stay on the current branch and leave everything uncommitted: no commit step of this skill applies, a sheet kept unapproved gets its marker but is not committed, and on a later run the clean-tree precondition is waived for the documentation files, with the human's agreement. The scope clause of the specification keeps each review to its sheet. Tell the human the limits:
+
+- every earlier sheet is embedded again in each snapshot, and past 1 MiB of untracked content the later files are only listed, not shown, to the Critic;
+- nothing tells approved sheets apart afterwards: running again is manual.
+
+## The sheet
+
+Written for product and business readers, in the documentation language: no code, no SQL, no implementation jargon. Six sections, in this order, titles translated:
+
+1. **What it does.** 2 to 5 sentences: the behaviour and the rules it guarantees.
+2. **How it works.** The journey from end to end.
+3. **Data and life cycles.** The business entities and their states.
+4. **Interactions with the rest of the system.**
+5. **Business error cases.** A table: the case, the rule not met, what the user actually sees.
+6. **User entry points.**
+
+Rules:
+
+- **Fidelity.** State only what the code confirms. Mark a deduction you cannot verify as a deduction.
+- **Rules at the interface are business rules**: a disabled button, a required field, a limit, a block shown under a condition, an option refused. Read the screens, commands and handlers, not only the services.
+- **Messages.** Cite a message only if it is really shown: its condition can be true and its text exists. A failure that shows nothing is written as such and marked as an anomaly: one line in the sheet, the mechanism in the anomalies file.
+- **Intent.** A "why", or who uses the feature, needs a named source (README, specification, ticket, commit message). Without one, it becomes an open question.
+- **Level of detail.** Business rules, required fields, limits, messages, error cases, anomalies the user can see. Not character-level input patterns, technical field names, internal delays, or cases that need data the application cannot produce itself.
+- **Error cases.** Section 5 lists what a user meets through their own input or action in normal use. Generic technical failures (service unavailable, network error, expired session) stay out, unless the feature handles them in a way of its own. An anomaly the user can see takes one line, without code references.
+- **Diagrams.** Text carries the rules; Mermaid diagrams carry flow, data and states. Draw a diagram only where it shows something: no state diagram for an object without states. Every diagram has a bold title line just above it.
+- A section with nothing to say says so in one line.
+- Wrap a placeholder in angle brackets in backticks (`` `<name>` ``), or it vanishes when rendered.
+
+## Anomalies
+
+An anomaly is a defect of the code met while documenting: a failure with no message, a rule announced on screen that has no effect, dead code, a handler wired to no route, a security finding.
+
+- An anomaly the user can see is in the sheet, in one line.
+- Every anomaly, visible or not, is written in `docs/functional-anomalies.md`, with its evidence. That includes the ones the Critic reports, once you have checked them in the code.
+- The file is outside `docs/functional/` on purpose: it must not be rendered into a site that may be published.
+
+Layout:
+
+```markdown
+# Anomalies found while documenting
+
+Code as of commit <hash>.
+
+## <module> / <feature>
+
+- <one-line description> — <path>:<line>
+```
+
+The hash is the latest commit that touches anything but the documentation:
+
+```sh
+git log -1 --format=%h -- ':/' ':(top,exclude)docs/functional' ':(top,exclude)docs/functional-anomalies.md' ':(top,exclude)docs-site'
+```
+
+If that prints nothing, use `git rev-parse --short HEAD`.
+
+## Open questions
+
+`docs/functional/open-questions.md` lists, for the business, what the code cannot tell. When a sheet is approved, write under `## <module> / <feature>` its passages marked as deductions and the "why" questions that found no source, as questions. It is written after approval and is not reviewed.
+
+## Where rules live
+
+| Layer | Where to look |
+|---|---|
+| Interface | templates and views, form definitions, validators, route guards |
+| Command line | argument parsers, option validation, help texts |
+| API | handlers, middleware, request schemas |
+| Domain | services, entities, policies |
+| Data | constraints, migrations, triggers |
+| Scheduled work | job definitions, queues, cron entries |
+| Configuration | defaults, feature flags, environment variables |
+| Messages | translation files, error catalogues |
+
+A rule often lives in more than one layer, and the layers may disagree. The sheet says what the user gets; the disagreement is an anomaly.
