@@ -210,6 +210,7 @@ Template files only. The builder must check the current Docusaurus documentation
 - Mermaid rendering on. No blog.
 - Broken links fail the build.
 - Default locale set to the tag derived from the documentation language.
+- The site's address comes from two environment variables, `DOCS_URL` and `DOCS_BASE_URL`, with local defaults. The template ships an inactive GitHub Pages workflow, `github-pages.yml`, that sets them; the human switches it on by copying it to `.github/workflows/`. The skill never publishes.
 - Dependency versions pinned, lockfile committed. A `.gitignore` inside `docs-site/` covers `node_modules`, the build output and the generator's cache, so that a build leaves the tree clean.
 
 If Node is missing, or the install fails (no network, as in a sandbox), the skill keeps the template and the Markdown, says why the build was skipped and prints the commands to run by hand.

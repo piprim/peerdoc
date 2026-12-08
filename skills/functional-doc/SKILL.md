@@ -145,6 +145,8 @@ End it with this line, translated into the documentation language, in italics: "
 3. Build: `npm run build` inside `docs-site/`. The build is the link check: a broken link fails it. Fix the documentation, not the configuration. A fix that only repairs a link does not need the loop: commit the files you changed, by name (`docs(functional): fix links`).
 4. If `docs-site/` has new or changed files (`git status --porcelain=v1 --untracked-files=all -- docs-site`), commit them, lockfile included: `docs(functional): site`. Nothing generated is committed; the template's `.gitignore` sees to it.
 
+The template holds `github-pages.yml`, a workflow that publishes the site to GitHub Pages. It is inactive in `docs-site/`. Never copy it to `.github/workflows/` and never change the repository's Pages settings yourself: publishing is the human's decision. Mention it in the report.
+
 If Node is missing, or the install fails (no network), delete `docs-site/node_modules` if the install left one, keep the template and the Markdown, commit the template, say why the build was skipped, and print the commands to run by hand.
 
 ### 10. Report
@@ -156,6 +158,7 @@ Tell the human:
 - the number of anomalies, with the warning that `docs/functional-anomalies.md` may hold security findings and should be read before the branch is pushed;
 - that "approved" means one independent reader found nothing left, not that the sheets are free of errors;
 - how to look at the site: `cd docs-site && npm run start`;
+- how to publish it on GitHub Pages, if the human wants to: copy `docs-site/github-pages.yml` to `.github/workflows/` and choose "GitHub Actions" as the source in the repository's Pages settings; a Pages site is public on most plans, even for a private repository;
 - this rule, to paste into the specification of any later change or into the project's agent instructions. It only holds while `critic.withRoborev` is off:
 
   > If this change alters behaviour described in `docs/functional/`, update the affected sheet in the same change.

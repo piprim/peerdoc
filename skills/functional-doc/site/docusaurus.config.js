@@ -4,8 +4,10 @@
 /** @type {import('@docusaurus/types').Config} */
 const config = {
   title: __PROJECT_NAME__,
-  url: 'http://localhost',
-  baseUrl: '/',
+  // Where the site is served. The defaults suit a local look; a published
+  // site sets both (github-pages.yml does it for GitHub Pages).
+  url: process.env.DOCS_URL || 'http://localhost',
+  baseUrl: process.env.DOCS_BASE_URL || '/',
   onBrokenLinks: 'throw',
   i18n: { defaultLocale: __LOCALE__, locales: [__LOCALE__] },
   markdown: {

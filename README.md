@@ -2,6 +2,8 @@
 
 A Claude Code plugin that writes functional (business) documentation of the project you are in, for product teams. Every sheet is checked against the code by an independent, read-only model through [peerloop](https://github.com/piprim/peerloop), and fixed until that Critic approves it.
 
+An example of the result: [the functional documentation of peerloop](https://piprim.github.io/peerloop/), ten sheets written and checked with peerdoc.
+
 ## What "approved" means
 
 One independent reader compared the sheet with the code and found nothing left to fix. It does not mean the sheet is free of errors: the Critic does not find the same things on every pass. Treat the documentation as carefully reviewed, not as proven.
@@ -52,6 +54,8 @@ The skill lists the sheets it intends to write and waits for your agreement befo
 `docs/functional-anomalies.md` is deliberately **not** part of the site: it can hold unfixed security findings with exact code pointers. Read it before you push the branch.
 
 To look at the site: `cd docs-site && npm run start`.
+
+To publish it on GitHub Pages: copy `docs-site/github-pages.yml` to `.github/workflows/`, then choose "GitHub Actions" as the source in the repository's Pages settings. The site is rebuilt on each push to `main` or `master` that touches the documentation. peerdoc never does this for you: a Pages site is public on most plans, even when the repository is private. For another host, build with `DOCS_URL` and `DOCS_BASE_URL` set to where the site is served.
 
 ## Cost
 
