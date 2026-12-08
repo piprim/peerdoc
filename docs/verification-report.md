@@ -52,7 +52,7 @@ Without the skill, a session asked to "write functional documentation for this p
 | Relative link inside a box | passed | `./other.md` becomes `href="/mod/other"`; `./missing.md`: build exit 1, "couldn't be resolved" |
 | Box opens, tables styled inside | not run | no browser in the session: left to the human |
 | The Critic stops asking for box items | not run | seen on the next real run (compact-sheets-design.md, "Check before done") |
-| Fresh `npm install` of the template, without a lockfile | failed, not fixed | 2026-12-08: 404 on `minimizer-webpack-plugin-5.16.0.tgz`, a transitive dependency whose newest version is listed but not downloadable. `npm ci` with a lockfile made earlier the same day (5.15.0) works. Outside this change; may clear on its own |
+| Fresh `npm install` of the template, without a lockfile | failed, then fixed | 2026-12-08: 404 on `minimizer-webpack-plugin-5.16.0.tgz`, a transitive dependency whose newest version is listed but not downloadable. Fixed by pinning it to 5.15.0 with `overrides` in the template's `package.json`: `npm install` exits 0 and `npm ls` shows 5.15.0. Remove the pin once a later version installs |
 
 How the precondition cases were built: clones of peerloop on a branch `work`, with the fixture files (`.peerloop.json`, `docs-site/`) hidden from `git status` through `.git/info/exclude` rather than committed. The session that wrote the plugin was not allowed to commit. One consequence: the foreign `docs-site/` case was tested with an ignored folder, not a tracked one.
 
