@@ -21,7 +21,8 @@ All optional, in any order:
 
 - a language, by name or tag, to write the documentation in;
 - a scope, one module or one feature, to limit the run;
-- the path of an existing sheet, to send it through the loop again whatever its state.
+- the path of an existing sheet, to send it through the loop again whatever its state;
+- the word `auto` on its own: nobody is there; the inventory as built, and the code sent to the Critic's service, are accepted. See "Unattended (auto)". The scope limits the run; without one, a sheet path limits it to that sheet. A path that contains the word is a path.
 
 ## What you produce
 
@@ -48,6 +49,37 @@ These names are fixed. Module and feature names in paths are ASCII kebab-case wh
 - Never call an approved sheet error-free. Approval means one independent reader found nothing left.
 - Never report a sheet that was not approved as done.
 - Never invent who uses a feature or why.
+- Never run the documented project's own code, commands (an installed one and its `--help` included), scripts or tests, not even in a copy: read them.
+
+## Unattended (auto)
+
+With `auto`, nothing is asked:
+
+| Today | With `auto` |
+|---|---|
+| Language | from the existing sheets, or the argument; neither: stop |
+| Checkpoint | skipped (6a), not the setup (6b). Every missing or unapproved sheet in the scope is written |
+| A scope or a sheet path that matches nothing | stop, at step 5; the branch of step 3 stays. All its sheets approved: none is written; steps 8 to 10 still run |
+| Inline or subagents | subagents, from step 5. No tool to start one: inline, and the report says so. The call is refused: stop, say which permission is missing |
+| Round limit | the sheet (or the map) is kept unapproved as "The loop" says, and committed |
+| A failed pass | exit 1: the same round once more, no edit before it, once per sheet; if it fails again, or any other code: stop |
+| The branch exists and is not current | stop; never switch |
+| Foreign files in `docs/functional/` or `docs-site/` | stop |
+| The site cannot be installed | as step 9 says. Not a stop |
+| The site build fails and the documentation cannot be fixed | stop |
+| The human forbids commits | not available |
+
+A stop writes nothing more and leaves the tree as it is.
+
+Stopped before step 6b: the reason, no report; otherwise the report of step 10. Then, in both cases, one last line:
+
+```text
+peerdoc: done
+peerdoc: done: <n> not approved
+peerdoc: stopped: <reason>
+```
+
+Plain text, not translated, no Markdown around it, nothing after it. The second: the run went to its end and kept `<n>` sheets (the map counts) unapproved. An interactive run does not print this line.
 
 ## The run
 
@@ -97,29 +129,33 @@ Group them into features, and features into modules.
 - If `.peerdoc/inventory.md` exists, start from it. If sheets already exist, read them first and keep their paths, so that a feature is not documented twice under a new name.
 - Turn names into ASCII kebab-case for paths: transliterate accents and other scripts, replace spaces. If two features end up with the same path, give them distinct names now.
 - Explore with whatever the project already uses to navigate code (an index, a graph), or by reading.
+- In `auto`, a subagent does this step (`Role: inventory`, see "One subagent per sheet"), and the session holds only its answer.
+- Interactive: on a large project, the session may delegate the reading to a subagent the same way.
 
 See "Where rules live" for where to look.
 
 ### 6. Checkpoint
 
-Show the human:
+**6a. Checkpoint (not in `auto`).** Show the human:
 
 - the list of sheets to write, by module, with their paths, and the sheets that already exist with their state (approved, not approved);
 - any name you changed to avoid a collision;
 - a rough duration: between 10 and 40 minutes per sheet (6 to 15 measured on a small command-line tool, about 40 on one feature of a web application). If earlier runs of this project gave you a duration, use it instead;
-- the reminder that the Critic sends the code it reads to an outside service;
-- the advice to do a long list in batches of one module per session: git records which sheets are done.
+- the reminder that the Critic sends the code it reads to an outside service.
+
+Then ask how to write the sheets: **inline** (you write each one, they see the work; do a long list in batches of one module per session: git records which sheets are done) or with **subagents** (a fresh agent per sheet, see "One subagent per sheet"; the session stays small). Recommend subagents above 5 sheets. With no tool to start a subagent, or in the no-commit fallback, do not ask: the run is inline; give the advice on batches.
 
 Wait for their agreement. They may trim the list.
 
-Then, and only then, start writing:
+**6b. Setup (once the run goes on, before step 7).** Then, and only then, start writing:
 
 1. Add `.peerdoc/` to the file given by `git rev-parse --git-path info/exclude`, if that line is not already there.
 2. Save the inventory in `.peerdoc/inventory.md`: on the first line the documentation language and the locale tag, then a table `module | feature | sheet path | entry points`. It holds every feature, not only those of this run: if the file exists, update it and keep the rows that are not part of this run.
+3. Empty `.peerdoc/run-log.md`, or create it empty: a run does not report the sheets of an earlier one.
 
 ### 7. Each sheet
 
-One sheet at a time, never two in parallel:
+One sheet at a time, never two in parallel. With subagents, one subagent does items 1 to 3 for each sheet: see "One subagent per sheet". If that section is not in front of you word for word (a long session may have lost it), read it again from `${CLAUDE_PLUGIN_ROOT}/skills/functional-doc/SKILL.md` before you start the next subagent. Inline, you do them yourself:
 
 1. Write the sheet (see "The sheet") and its entries in `docs/functional-anomalies.md` (see "Anomalies").
 2. Take them through the loop (see "The loop").
@@ -135,8 +171,9 @@ End it with this line, translated into the documentation language, in italics: "
 
 - It links only to sheets that exist. A feature of the inventory with no sheet yet is listed as planned, without a link, or left out.
 - Take it through the loop with `map-spec.md`, then commit it (`docs(functional): map`).
-- In every run that added or changed a sheet, and whenever it is missing or does not list every existing sheet, bring it up to date. Loop it again only if its text changed (`git status --porcelain=v1 -- docs/functional/README.md` prints a line): an unchanged map was already approved, and a new pass would only cost time.
+- In every run that added or changed a sheet, and whenever it is missing, carries the marker or does not list every existing sheet, bring it up to date. Loop it again only if its text changed (`git status --porcelain=v1 -- docs/functional/README.md` prints a line) or it carries the marker.
 - The map is never dropped. If it hits the round limit and the human keeps it, it is committed like a sheet kept unapproved, with the same marker and sentence.
+- With subagents, a subagent does this step (`Role: map`, see "One subagent per sheet").
 
 ### 9. The site
 
@@ -163,7 +200,81 @@ Tell the human:
 
   > If this change alters behaviour described in `docs/functional/`, update the affected sheet in the same change.
 
+With subagents, build the report from `.peerdoc/run-log.md`: the verdicts, and the remark lines with the path of each review.
+
 At the end of a run that was not stopped by an error, `git status --porcelain=v1 --untracked-files=all` prints nothing.
+
+In `auto`, the report is followed by the last line (see "Unattended (auto)").
+
+## One subagent per sheet
+
+For the session.
+
+**One at a time**: wait for each answer. While one works, touch nothing in the working tree.
+
+**The plugin root** is an absolute path. If it still starts with `$`, resolve it in the shell. Before the first subagent: `test -f "<plugin root>/skills/functional-doc/SKILL.md"`; if it fails, stop.
+
+**The form.** Values only; leave out the bracketed lines that do not apply:
+
+```text
+Plugin root: ${CLAUDE_PLUGIN_ROOT}
+Read skills/functional-doc/SKILL.md under that root, all of it, then do what its section "If you are a subagent" says.
+Role: <sheet | map | inventory>
+Language: <language>
+Mode: <interactive | auto>
+[Sheet: <sheet path>]
+[Feature: <module> / <feature>]
+[Entry points: <the inventory row>]
+[State: <missing | not approved | to loop again>]
+[Scope: <the scope argument | the whole project>]
+[First: <apply the review <path> | edit nothing before the pass>]
+[Next round: <n>]
+[Rounds allowed: <k>]
+```
+
+`Sheet`, `Feature`, `Entry points`, `State` for a sheet; `Scope` for the inventory; none for the map; the last three for a take-over.
+
+**The answer** of a sheet or the map, nothing more. For the map, `sheet: docs/functional/README.md`; `unchanged` is for the map only:
+
+```text
+sheet: docs/functional/<module>/<feature>.md
+verdict: approved | kept unapproved | round limit | failed | unchanged
+rounds: <n, the number of the last round run>
+commit: <hash> | none
+review: <path of the last review> | none
+remarks: none
+note: <one line: the error, or nothing>
+```
+
+Remarks of an approving review: under `remarks:`, one indented line each, `note:` last:
+
+```text
+remarks:
+  - <one remark, in one line>
+  - <another>
+note:
+```
+
+With subagents, never read a review.
+
+**Checks.** After each answer, with git, before anything else:
+
+| Verdict | Must hold |
+|---|---|
+| `approved` | the tree is clean (step 1, item 3); `commit` is `HEAD`; the sheet is in `HEAD`, with no `<!-- peerdoc:not-approved -->`; the `review` file exists. `commit: none` only for a sheet already committed and not changed |
+| `kept unapproved` | the same, except that the sheet has the marker |
+| `unchanged` | the tree is clean; `docs/functional/README.md` is committed, with no marker; `commit: none`, `review: none` |
+| `round limit` | not in `auto`; the `review` file exists (the tree is dirty) |
+| `failed`, no answer, another form, a line above that does not hold | stop |
+
+An inventory answer without its table: stop. A stop: no next sheet, no map, no site. Say which sheet, show the error or mismatch, say the tree may be dirty.
+
+**Next.**
+
+- `round limit` (interactive only): ask the human. "Go on": a new subagent, the same form with `First: apply the review <path>`, `Next round: <n+1>`, `Rounds allowed: 4` (up to 4 more rounds). "Drop" or "keep unapproved": do it yourself, with the commands of "The loop". The map is never dropped.
+- `failed`: stop. Interactive, once the cause is fixed: a new subagent with `First: edit nothing before the pass`, `Next round: <n>` (the same round), `Rounds allowed:` that of the failed form (4 if none), less the rounds it completed.
+
+**The run log.** `.peerdoc/run-log.md`: each answer that passes the checks: one entry per sheet, its last outcome, and one for the map. Replace it when you drop the sheet (`verdict: dropped`) or keep it.
 
 ## The loop
 
@@ -371,3 +482,35 @@ If that prints nothing, use `git rev-parse --short HEAD`.
 | Messages | translation files, error catalogues |
 
 A rule often lives in more than one layer, and the layers may disagree. The sheet says what the user gets; the disagreement is an anomaly.
+
+## If you are a subagent
+
+This section is for an agent started by the session that runs this skill, with a form whose first line is `Plugin root:`. The session itself skips it.
+
+- `${CLAUDE_PLUGIN_ROOT}` is not set for you. Wherever this file uses it, read the plugin root of your form.
+- Every rule of this skill applies to you. You do one thing, named by `Role:`, yourself, and nothing else. No subagent of your own. The branch is already the right one.
+- You run no command of the documented project, not even an installed one or its `--help`. The only `peerloop` command you run is the Critic pass of "The loop".
+
+| Role | You do | You do not |
+|---|---|---|
+| `sheet` | items 1 to 3 of step 7, for the sheet of your form | the preconditions, the inventory, the checkpoint, another sheet, the map, the site, the report |
+| `map` | step 8 | a sheet, the site, the report |
+| `inventory` | step 5, with "Where rules live". You write nothing, in the project or in `.git/` | anything else |
+
+**Sheet and map.** Never answer while a Critic pass is running: wait for it to exit, by whatever your harness offers. An answer given earlier may kill the pass.
+
+Where this skill says to ask the human, or to show them an error, do this instead, by `Mode:`:
+
+| | `interactive` | `auto` |
+|---|---|---|
+| 4 rounds without approval | leave the file as it is; answer `round limit` | keep it unapproved as "The loop" says and commit it (the map: `docs(functional): map (not approved)`); answer `kept unapproved` |
+| A pass exits with 1 | answer `failed` | run the same round once more, once in all; if it fails again, answer `failed` |
+| A pass exits with a code other than 0, 10 or 1 | answer `failed` | answer `failed` |
+
+After a failed pass, edit nothing until a pass has exited with 0 or 10. After a failed pass, `rounds:` is the round of that pass.
+
+A form with `First:`, `Next round:` and `Rounds allowed:` hands you a file in the middle of its loop: do what `First:` says, start at that round, and read "4 rounds" above as the rounds allowed.
+
+A map that needs no change and carries no marker is not looped: answer `unchanged`. A map that carries the marker is looped again, like a sheet not approved.
+
+**Your answer.** For a sheet or the map: the form of "One subagent per sheet", "The answer", and nothing more. For the inventory: the table `module | feature | sheet path | entry points`, with every feature and the rows of an existing `.peerdoc/inventory.md` kept; for each sheet path, its state (missing, approved, not approved); the names you changed to avoid a collision.

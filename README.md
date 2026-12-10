@@ -16,7 +16,7 @@ One independent reader compared the sheet with the code and found nothing left t
 - `critic.withRoborev` off in peerloop's configuration. With it on, peerloop's code gate is a general code review that checks nothing against the documentation. If it is on in your user configuration, turn it off for the project alone with a committed `.peerloop.json` at its root: `{ "critic": { "withRoborev": false } }`.
 - Node and network access, for the site only. Without them you still get the Markdown.
 
-> **The Critic sends the code it reads to an outside service.** Do not run peerdoc on code you may not share with it.
+> **The Critic sends the code it reads to an outside service.** Do not run peerdoc on code you may not share with it. With `auto` (see "Running unattended"), nobody is asked before the code is sent: running it is the consent.
 
 ## Install
 
@@ -30,16 +30,46 @@ The repository is its own single-plugin marketplace. In Claude Code:
 ## Use
 
 ```
-/peerdoc:functional-doc [language] [module or feature] [sheet path]
+/peerdoc:functional-doc [language] [module or feature] [sheet path] [auto]
 ```
 
 All arguments are optional:
 
 - **language**: the language to write the documentation in (asked once if omitted; later runs keep the language of the existing sheets);
 - **module or feature**: limits the run to it;
-- **sheet path**: sends that existing sheet through the review loop again.
+- **sheet path**: sends that existing sheet through the review loop again;
+- **auto**: the word on its own. Nobody is there: nothing is asked, and you accept in advance that the code is sent to the Critic's service. See "Running unattended". A module or feature named `auto` cannot be given as a scope. Once its sheets exist, name one of them, one per run; interactively, give no scope and trim the list.
 
-The skill lists the sheets it intends to write and waits for your agreement before it starts. It works on a branch of its own, `peerdoc/functional-doc`, commits there, and never merges or pushes.
+The skill lists the sheets it intends to write and waits for your agreement before it starts. After the list, it asks whether to write the sheets itself or with one subagent per sheet. If you forbid commits, it does not ask: it writes the sheets itself. It works on a branch of its own, `peerdoc/functional-doc`, commits there, and never merges or pushes.
+
+## Running unattended
+
+For a script or a scheduled job. With `auto`, nothing is asked: the sheets are written by subagents, from the inventory the skill builds.
+
+```sh
+BASH_DEFAULT_TIMEOUT_MS=4200000 BASH_MAX_TIMEOUT_MS=7200000 CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 \
+  claude -p "/peerdoc:functional-doc French auto" --allowedTools "Read,Write,Edit,Bash" | tee /tmp/peerdoc.log
+tail -n 1 /tmp/peerdoc.log
+```
+
+- **Be on the right branch first**: for a first run, the branch to document; afterwards, `peerdoc/functional-doc`. If `peerdoc/functional-doc` exists and is not the current branch, the run stops: it never switches branch on its own.
+- **The log is outside the repository.** A file created inside it fails the clean-tree check before the run starts.
+- **The three variables are recommended, not required.** One Critic pass can last an hour, and the Critic may be called twice in one pass. 4200000 ms is 70 minutes; 7200000 ms is the longest the documentation allows.
+- **`auto` is the consent to send the code out.** Nobody is asked.
+- **`Bash` is allowed in full.** None of the narrower rules tried matched: the Critic command starts with a variable assignment in braces, and Claude Code refuses to match such a command against a narrow `Bash(...)` rule. So with nobody watching, the run can execute any shell command the model decides to run. By design it writes files, commits, and runs `npm install` in `docs-site/`. Use it only on a project and a machine where that is acceptable. Starting a subagent needs no permission under `claude -p`.
+- **The skill tells the agent never to run the documented project's own code, commands, scripts or tests**: it reads them. This is an instruction, not a sandbox; it held in the two measured runs. The agent may still run `git` or `node` on throwaway files under `/tmp` to check how those tools behave.
+- **A refused call is not asked about**, because nobody is there. The agent may find another way, or stop.
+- **With `auto`, a sheet path given without a module or feature limits the run to that sheet**, plus the map and the site.
+
+The last line of the output says how it ended:
+
+| Last line | Meaning |
+|---|---|
+| `peerdoc: done` | Everything this run wrote or looped was approved. |
+| `peerdoc: done: <n> not approved` | The run went to its end; `<n>` sheets (the map counts) are kept unapproved, with a marker in the sheet. |
+| `peerdoc: stopped: <reason>` | The run stopped and wrote nothing after that point. Before the first sheet, nothing that git shows is written, though the branch `peerdoc/functional-doc` may have been created. In the middle of a sheet, the map or the site, the files being written stay uncommitted (for a sheet: the sheet and `docs/functional-anomalies.md`); the reason said so in the two stops measured. |
+
+Any other last line means the run itself died before it could finish (seen: the account's usage limit, an empty credit balance). Treat it as a failure, as for `peerdoc: stopped`, and run `git status --porcelain=v1 --untracked-files=all`. If it prints nothing, run the same command again: git records which sheets are done, and a later run skips them. If it lists files, the run ended in the middle of a sheet, the map or the site, and a new run refuses to start: discard those files first (do not commit them, even if the run's own message offers it: a committed sheet without the marker counts as approved), then run again, and that sheet is written anew.
 
 ## What it produces
 
@@ -59,7 +89,7 @@ To publish it on GitHub Pages: copy `docs-site/github-pages.yml` to `.github/wor
 
 ## Cost
 
-Between 10 and 40 minutes per sheet, most of it the Critic reading the code: 6 to 15 minutes per sheet on a small command-line tool, about 40 on one feature of a web application. Two measurements, not a promise. For a long list, do one module per session: git records which sheets are done, and a later run skips them.
+Between 10 and 40 minutes per sheet, most of it the Critic reading the code: 6 to 15 minutes per sheet on a small command-line tool, about 40 on one feature of a web application. Two measurements, not a promise. With subagents the session stays small, so a long list can be done in one run. Written inline, a long list is better done one module per session: git records which sheets are done, and a later run skips them. One limit, seen once: a run limited to one module turns the links to sheets not written yet into plain text, so that the site builds, and the later runs do not restore them. Two measured unattended runs, on a command-line tool: one module of three sheets with the map and the site, 43 minutes; then the nine other sheets and the map, 1 hour 51 minutes.
 
 ## Keeping it current
 
