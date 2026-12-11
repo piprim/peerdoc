@@ -420,7 +420,7 @@ In "How it works", after the journey and before the box. Each has a bold label o
 ### The box
 
 ```markdown
-<details>
+<details markdown="1">
 <summary>Details</summary>
 
 - The reference accepts at most 40 characters.
@@ -429,7 +429,8 @@ In "How it works", after the journey and before the box. Each has a bold label o
 ```
 
 - At most one box per section, at its end; none when there is nothing for it. Section 1 never has one.
-- Four blank lines, all required: one before `<details>`, one after the summary line, one before `</details>`, one after `</details>` (not needed at the end of the file). Without them the Markdown inside may not render, a table may swallow a tag, or the next `##` heading shows as raw text.
+- The box opens with `<details markdown="1">`, exactly. Sites built on Python-Markdown (MkDocs, Zensical) render the Markdown inside the block only with that attribute; other renderers ignore it.
+- Four blank lines, all required: one before the opening tag, one after the summary line, one before `</details>`, one after `</details>` (not needed at the end of the file). Without them the Markdown inside may not render, a table may swallow a tag, or the next `##` heading shows as raw text.
 - The summary is the one word "Details", translated, the same in every section.
 - A box holds text, lists and tables. No Mermaid diagram and no Markdown heading. To group items, use a bold label on its own line.
 - In section 5, box cases go in a table of the same shape as the main one, inside the box.
