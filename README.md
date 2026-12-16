@@ -2,6 +2,8 @@
 
 A Claude Code plugin that writes functional (business) documentation of the project you are in, for product teams. Every sheet is checked against the code by an independent, read-only model through [peerloop](https://github.com/piprim/peerloop), and fixed until that Critic approves it.
 
+A second skill checks pages you already wrote (a README, a documentation site) against the code, and lists where they disagree: see "Auditing existing pages".
+
 An example of the result: [the functional documentation of peerloop](https://piprim.github.io/peerloop/), ten sheets written and checked with peerdoc.
 
 ## What "approved" means
@@ -16,7 +18,7 @@ One independent reader compared the sheet with the code and found nothing left t
 - `critic.withRoborev` off in peerloop's configuration. With it on, peerloop's code gate is a general code review that checks nothing against the documentation. If it is on in your user configuration, turn it off for the project alone with a committed `.peerloop.json` at its root: `{ "critic": { "withRoborev": false } }`.
 - Node and network access, for the site only. Without them you still get the Markdown.
 
-> **The Critic sends the code it reads to an outside service.** Do not run peerdoc on code you may not share with it. With `auto` (see "Running unattended"), nobody is asked before the code is sent: running it is the consent.
+> **The Critic sends the code it reads to an outside service.** Do not run peerdoc on code you may not share with it. With `auto` (see "Running unattended"), nobody is asked before the code is sent: running it is the consent. The audit of existing pages sends the code its Critic reads in the same way.
 
 ## Install
 
@@ -87,6 +89,41 @@ To look at the site: `cd docs-site && npm run start`.
 
 To publish it on GitHub Pages: copy `docs-site/github-pages.yml` to `.github/workflows/`, then choose "GitHub Actions" as the source in the repository's Pages settings. The site is rebuilt on each push to `main` or `master` that touches the documentation. peerdoc never does this for you: a Pages site is public on most plans, even when the repository is private. For another host, build with `DOCS_URL` and `DOCS_BASE_URL` set to where the site is served.
 
+## Auditing existing pages
+
+```
+/peerdoc:doc-audit <page or directory>… [auto]
+```
+
+For documentation written by hand: a README, the pages of a site. Each page is read against the code by two independent readers, a Claude subagent and the Critic. A third agent then checks every finding of theirs in the code, and sets aside those the code does not confirm, under a heading of their own with the reason. The result is one file, `docs/audit.md`, with the findings sorted by what is at stake: security first, then the user's work, then the logic of the workflow, then plain coherence between page and code. Nothing is edited: neither your pages nor the code. Each finding comes with a hint, and the fix is yours.
+
+- **What it reports.** Where a page and the code disagree, and what a page leaves out about a command it documents. A finding quotes the page, points to the code (`path:line`), says what evidence the repository gives of which side is meant, and never decides it without that evidence.
+- **What it writes.** `docs/audit.md`, which it does not commit, and working files under `.peerdoc/audit/`, which git does not see. No branch, no commit.
+- **What "no finding" means.** Two independent readers found nothing. It does not mean the page is free of errors: the readers do not find the same things every time.
+- **Nothing is run.** Every finding rests on reading the code, and says so.
+- **Read `docs/audit.md` before you commit it.** It can hold unfixed security findings with exact code pointers, and it is published with your site if the project publishes `docs/`.
+- **Pages reached through a directory** are the `.md` and `.mdx` files git tracks under it. Pages written by a generator (a command found in a Makefile, a script, a CI file) are proposed as skipped. The skill shows the list and waits for your agreement before it starts.
+- **Running it again.** A new run needs a clean tree: commit `docs/audit.md`, or take it out of the repository, first. A directory skips the pages already audited at the same code; a page named by its own path is audited again. A finding the check rejected is written down with the code files it rests on, so that the readers do not report it again while the page and those files stay the same.
+- **Cost.** About 15 to 25 minutes a page, short or long, and pages go one at a time: 13, 23 and 24 minutes on three pages of 71, 68 and 190 lines of a command-line tool (2026-12-15). The reader takes 3 to 6 minutes, the Critic 4 to 7, the check 5 to 11. In tokens: 140,000 to 240,000 for the reader and as much again for the check, while the session itself stays near 80,000. Those pages gave 25 to 49 findings each, four out of five of them omissions. Three measurements, not a promise.
+- **One limit.** A page too large for one reading or one Critic pass stops the run, and cannot be split.
+
+### Unattended
+
+The call has the shape of "Running unattended". Of that section, these apply here too: the log kept outside the repository, the three variables, `auto` as the consent to send the code out, `Bash` allowed in full (so the run can execute any shell command the model decides to run), the project's own code never run, and a refused call not asked about. These do not: the branch rule, `npm install` and the commits (this skill makes no branch and no commit), the last lines and what to do after a stop, which are below.
+
+```sh
+BASH_DEFAULT_TIMEOUT_MS=4200000 BASH_MAX_TIMEOUT_MS=7200000 CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS=0 \
+  claude -p "/peerdoc:doc-audit website/docs auto" --allowedTools "Read,Write,Edit,Bash" | tee /tmp/peerdoc.log
+tail -n 1 /tmp/peerdoc.log
+```
+
+| Last line | Meaning |
+|---|---|
+| `peerdoc: done: <n> findings` | The run went to its end. `docs/audit.md` holds `<n>` findings, those of earlier runs included; `<n>` may be `0`. |
+| `peerdoc: stopped: <reason>` | The run stopped. `docs/audit.md` is as it was. |
+
+Any other last line means the run itself died (seen: the account's usage limit, in the middle of a page). After a stop or a dead run `git status` shows nothing new, so run the same command again: the pages of a directory that were already checked are skipped, and the page that was being read is read anew.
+
 ## Cost
 
 Between 10 and 40 minutes per sheet, most of it the Critic reading the code: 6 to 15 minutes per sheet on a small command-line tool, about 40 on one feature of a web application. Two measurements, not a promise. With subagents the session stays small, so a long list can be done in one run. Written inline, a long list is better done one module per session: git records which sheets are done, and a later run skips them. One limit, seen once: a run limited to one module turns the links to sheets not written yet into plain text, so that the site builds, and the later runs do not restore them. Two measured unattended runs, on a command-line tool: one module of three sheets with the map and the site, 43 minutes; then the nine other sheets and the map, 1 hour 51 minutes.
@@ -98,6 +135,8 @@ Paste this rule into the spec of any later change, or into your project's agent 
 > If this change alters behaviour described in `docs/functional/`, update the affected sheet in the same change.
 
 With peerloop's ordinary code gate, the Critic then checks the sheet against the diff. This only holds while `critic.withRoborev` is off.
+
+A sheet that went stale anyway is sent through the loop again with `/peerdoc:functional-doc <sheet path>`, which fixes it. The audit only reports.
 
 ## License
 

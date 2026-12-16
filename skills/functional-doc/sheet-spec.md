@@ -1,6 +1,7 @@
 # Functional sheet review: {{FEATURE}}
 
 <!-- Maintainer note, not part of the specification: the test in "Level of detail" is also in SKILL.md, "Where an item goes". Keep both in step. -->
+<!-- Maintainer note: requirements 1 to 3 are also in skills/doc-audit/page-spec.md, in their form for an existing page. Keep both in step. -->
 
 This specification is for the review of one sheet of functional documentation. The sheet describes the feature "{{FEATURE}}" for product and business readers. It is written in {{LANGUAGE}}. It must say only what the code does.
 

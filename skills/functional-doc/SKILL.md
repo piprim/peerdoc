@@ -484,6 +484,8 @@ If that prints nothing, use `git rev-parse --short HEAD`.
 
 A rule often lives in more than one layer, and the layers may disagree. The sheet says what the user gets; the disagreement is an anomaly.
 
+<!-- Maintainer note: preconditions 1 to 4, and the lines of "Never" on peerloop, on secrets and on running the project's code, are also in skills/doc-audit/SKILL.md. Keep both in step. -->
+
 ## If you are a subagent
 
 This section is for an agent started by the session that runs this skill, with a form whose first line is `Plugin root:`. The session itself skips it.

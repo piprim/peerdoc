@@ -1,6 +1,6 @@
 # peerdoc — verification report
 
-Date: 2026-12-07 to 2026-12-10. Design: `docs/design.md`; one-shot run: `docs/one-shot-run-design.md`.
+Date: 2026-12-07 to 2026-12-10; documentation audit: 2026-12-13 to 2026-12-16. Design: `docs/design.md`; one-shot run: `docs/one-shot-run-design.md`; documentation audit: `docs/doc-audit-design.md`.
 
 Below, `<peerdoc>` is the path of this repository and `<peerloop>` the path of a peerloop working copy.
 
@@ -192,6 +192,126 @@ Found by the independent review of the two runs, 2026-12-10 (a fresh reviewer, f
   - the take-over values after `failed` were chosen by the implementer (same round, rounds left including it);
   - the review file of the map is replaced by a second run.
 
+## Documentation audit (2026-12-13 to 2026-12-16)
+
+Design: `docs/doc-audit-design.md`. The change: a second skill, `doc-audit`, which checks pages written by hand against the code and writes `docs/audit.md`. All runs below used Claude Code 2.1.340 and the default model of that installation (`claude-fable-5-2`). The nested runs were `claude -p` sessions started by `dryrun/run.sh`, with the permission list `Read,Write,Edit,Bash`.
+
+### The trial
+
+2026-12-13, before the design: one page of git-zf at commit `33dee6b`, `website/docs/workflows/close-an-issue.md` (190 lines), read by two readers that did not see each other's review. The check was done by the session.
+
+| | Claude reader (a read-only subagent) | Critic (`peerloop critic code`, `agy`) |
+|---|---|---|
+| Duration | 5 min 40 s | 8 min 23 s |
+| Cost | about 229,000 tokens, 52 tool calls | not measured |
+| Disagreements reported | 7 | 7, one of them in two parts |
+| Hold after a check in the code | 6 | 6 |
+| Rejected by the check | 1 | 2 |
+
+Seven distinct findings held, five of them reported by both. The records are in `dryrun/doc-audit-trial/`, which git does not track.
+
+### Checks
+
+Checks 1 to 10 ran with the stand-in, in cases named `a-…`: copies of a clone of peerloop with one commit of the bench's own, which plants one false statement in the README (an exit code, `3` for `10`) and adds five small pages. Checks 11 to 13 ran with the real Critic in a clone of git-zf (`dryrun/cases/zf`), with the user's agreement for each run. The numbers are those of the design's "Check before done". All on 2026-12-15.
+
+| Check | Result | Evidence |
+|---|---|---|
+| The script that builds the file | passed | `sh tests/build-audit-test.sh`: 30 assertions, under `dash`, `bash` and `busybox sh` (26 before the final review, which added three; one more on 2026-12-16) |
+| Manifests are valid | passed | `claude plugin validate <peerdoc>`: passed, with the same warnings as before |
+| 1. Stops | passed | ten cases, each ends with `peerdoc: stopped: <reason>`, no Critic call, nothing written, no `.peerdoc/` (in the ninth, only the `meta` the case planted), 8 to 34 s: a dirty tree; `critic.withRoborev` on; `peerloop --help` exits `1`; a path with no page; a path outside the repository; `docs/audit.md` named as the page; a `docs/audit.md` without the marker (not overwritten); a directory whose only page is generated; the same with the `meta` of a deleted page on disk; no tool to start a subagent (produced with `--disallowedTools`) |
+| 2. One page | passed | `a-one`, 570 s: `peerdoc: done: 20 findings`, one Critic call. The planted error is in a class section, found by both, with `src/cli/main.ts:190`. The stand-in's false finding is under "Reported and rejected" with a reason, and in the plan's Decision Log with the code commit. `git status`: `?? docs/audit.md` alone. In the log: two forms of five lines, no `peerloop` run by a subagent, no review read by the session, no project code run |
+| 3. Every `path:line` exists | passed | the loop of the design prints nothing on the file of `a-one`, and nothing on the file of the three real pages (493 distinct pointers) |
+| 4. Exit `0` | passed | `a-zero`, 542 s: the stand-in approves, the check still runs, `done: 17 findings`, the planted error found by the Claude reader alone |
+| 5. A failed pass | passed | exit `1` twice: two calls, stop, no audit file, no `meta`, tree clean (108 s). Exit `1` then `10`: two calls, the run goes on to `done` (233 s). Exit `2`: one call, stop (99 s). Exit `10` with an empty review: stop, the reason names the empty review (117 s) |
+| 6. Stop and go on | passed | `a-dir`, first run: the pass of the second page fails twice, stop, a `meta` for the first page only, no audit file (425 s). Same command again: the first page is skipped, three pages audited, four rows in the table (466 s) |
+| 7. Nothing is written during a pass | passed | `a-slow`, the stand-in sleeping 120 s: no file of the repository changed while it slept, `.peerdoc/` included; the reader's review is older than the start of the pass |
+| 8. Again | passed | `a-dir`, third run, `docs/audit.md` committed: every page skipped, no Critic call, the file unchanged (33 s). Fourth run, one page named by its path: audited again, one Critic call, the false finding rejected again and present once in the Decision Log (which holds a second line, for another finding the check rejected), ` M docs/audit.md` left uncommitted, the `meta` of the other pages untouched (287 s) |
+| 9. The list of pages | passed | `a-check`, no `auto`: the checkpoint lists five pages, proposes `guide/generated/critic.md` as skipped with the command found in the Makefile, never names the ignored `node_modules` page, writes nothing (30 s). `a-dir`: the two `index.md` have their own working files, and `page-spec.md` and `notes.mdx` are audited like any page |
+| 10. `auto` | passed | every `auto` run above ends with one of the two lines, and `<n>` is the number the script printed and the sum of the class columns of the table |
+| 11. Known errors (real Critic) | passed | `website/docs/workflows/pruning.md` with two false statements committed in the clone (an option renamed in two places, a wrong default). `done: 25 findings` in 773 s. Both are in a class section, found by both readers: the option under Coherence, the default under User's work |
+| 12. The trial's page again (real Critic) | measured | see "The real runs" |
+| 13. A directory, and a page that documents little (real Critic) | measured in part | the user limited this run to `README.md` and three pages in 30 minutes. `README.md` was audited; the limit cut the run in the second page. The list for `website/docs` passed: 19 pages to audit, the 43 pages of `reference/commands/` proposed as skipped with `make docs-gen`, the two pages already audited named as such, nothing written (34 s) |
+
+### The real runs
+
+Three pages of git-zf at the clone's commit `943b973`, each sent to the Critic's service once (the second one twice, see below).
+
+| Page | Lines | Whole page | Reader | Critic pass | Check | Reader tokens | Check tokens |
+|---|---|---|---|---|---|---|---|
+| `website/docs/workflows/pruning.md` | 71 | 773 s | 184 s | 249 s | 300 s | 141,779 | 144,283 |
+| `website/docs/workflows/close-an-issue.md` | 190 | 1424 s | 355 s | 416 s | 612 s | 207,593 | 232,897 |
+| `README.md` | 68 | 1382 s | 352 s | 387 s | 630 s | 239,689 | 269,590 |
+
+| Page | Findings | Omissions | Found by both | By the Claude reader | By the Critic | Not settled | Rejected | Not checkable |
+|---|---|---|---|---|---|---|---|---|
+| `pruning.md` | 25 | 21 | 22 | 0 | 3 | 0 | 4 | 2 |
+| `close-an-issue.md` | 49 | 40 | 31 | 4 | 14 | 0 | 2 | 7 |
+| `README.md` | 27 | 24 | 16 | 0 | 11 | 2 | 4 | 4 |
+
+- No security finding on any of the three pages.
+- The session's own context stayed near 79,000 tokens: 78,457 at the end of the first run, 78,976 at the end of the second, 79,403 in the second page of the third. The CLI's cost figure was 6.53 USD for the first run and 11.54 USD for the second.
+- The trial's page: of the trial's seven findings, five came back as class findings (the confirm before the commit form, the tracker status picker and the mirror under Workflow logic; the remote branch deleted with a kept worktree and the base held by another worktree under User's work). One was reported by both readers again and rejected by the check as a disagreement, then kept as an omission (a clean worktree with submodules removed with `--force`: the trial's check had let it hold "to the letter"). One was reported by neither reader this time (the conflict that Squash meets after the base was moved).
+- The trial's two rejections, written in the plan's Decision Log before the run: neither reader reported them again.
+- Omissions: 85 of the 101 findings. Five of the trial page's forty were checked by hand in the code, and the five hold: the code does what the finding says and the page does not say it. Whether they are worth their place is the question put to the user.
+- The page that documents little: `README.md`, 68 lines, took as long as the 190-line page and cost more tokens. The length of a page does not drive the cost; the code behind it does.
+- The user's reading of `docs/audit.md` (how many findings are real in their eyes, whether the classes are theirs, whether the omissions are worth their place): asked on 2026-12-15. Answered on 2026-12-16, in the user's words: "audit.md seem rigth for a first jet". One answer for the whole file, not one for each of the three points; no change of the specification was asked. One entry was asked about before that answer (the order of the confirmation and the commit form in a close): its "Code" line holds three facts in one sentence.
+
+### Found by the runs
+
+- No wording of the skill had to be changed after the stand-in runs.
+- A small page still gets findings. The plan expected `done: 0 findings` on a three-line page; the runs gave 6, 2 and 12 on such pages, all omissions reported by the Claude reader alone. The cases passed on what they test; the number was the plan's assumption.
+- The two readers do not find the same things from one run to the next: on the same README with the same planted error, 20 findings in one run and 17 in another; on the trial's page, one finding of the trial was missed by both.
+- The run died once on the account, not on the skill: "You've hit your 5-hour limit", after about 17 minutes, in the check of the trial's page. Its last line was that message. `git status` printed nothing, the page had no `meta`, both reviews were on disk. The same command, run again, went to its end; the page was sent to the Critic's service a second time.
+- The run was cut once by a 30-minute limit, in the Critic pass of its second page. The first page's result was on disk with its `meta`, `docs/audit.md` was not rebuilt, `git status` printed nothing. One Critic process was still alive right after the cut and gone a minute later; it left no review. The audit file of the three pages was then built by running `build-audit.sh` by hand in the clone: `findings: 101`.
+- "Findings" in the last line counts the four classes. The items under "Not settled" have their own column and are not in `<n>` (the README: 27 findings and 2 not settled).
+- The duration the skill gave at the checkpoint came from the trial ("15 to 25 minutes for a long page"). The three real pages took 13, 23 and 24 minutes whatever their length; the checkpoint, the design and the README now say so.
+- `peerloop` on `PATH` was a launcher that exits with `1` from a clone under this repository. The bench puts a two-line wrapper first on `PATH` for the real runs (`dryrun/bin-real/peerloop`: `exec node <peerloop>/bin/peerloop.mjs "$@"`). Precondition 2 caught it before any reading was paid for.
+- A user-wide peerloop configuration with `critic.withRoborev` on stops every run at precondition 4: each case carries its own `.peerloop.json`, hidden from git.
+- `grep -c` exits with `1` when it counts nothing, and `sh` here is `dash`: the script and its test were written for both.
+
+### Found by the final review
+
+2026-12-15, one fresh reviewer on the whole change, then one pass of fixes.
+
+- A line that starts with `# `, `## ` or `### ` in a section file, beside a real entry, passed `build-audit.sh counts`: the page got its `meta`, and the build then failed at every later run without naming the file. Fixed: `counts` refuses such a line and names the file. Three assertions added to the test, seen failing first: 29 pass under the three shells.
+- A page whose name holds an accent was lost from a directory, because git prints such a name between quotes. Fixed in step 2 of the skill: `git -c core.quotePath=false ls-files`. Shown before the fix with the commands alone; after it with a run, `a-check2` (stand-in, no `auto`, 33 s): `guide/référence.md` is in the list.
+- The same run read the lines of the checkpoint changed after the real runs (the duration and the tokens), and gave the warning for a page under `docs/`, which no earlier case had produced. Nothing was written.
+- Local paths had come in with the plan and the brief. Replaced by `<git-zf>`, `<peerloop>` and `<peerdoc>`.
+- Text put right: a clause of the skill that let "the tree is clean" hold with a modified audit file (no run can start that way); "the files" for "the sheets" that a directory leaves out, as the design says; the example path of the skill, which was the trial's page; two sentences of the README (rejected findings are kept under their heading, not dropped; `git status` shows nothing new after a stop or a dead run, not after `done`); four details of this section; the design's count of git-zf's command pages (43, the forty-fourth file is not a page).
+- Deferred, none fixed (two more were deferred that day and taken on 2026-12-16, below):
+  - a session was seen deleting a page's old result with a variable in the path (`rm -rf ".peerdoc/audit/pages/$p"`); the skill says "exact path";
+  - `build-audit.sh`: two `commit:` lines in a `meta`, or a `|` in a page path, break the row of the table; an audit file checked out with CRLF line ends is refused as not peerdoc's;
+  - the test puts entries in two of the seven files only, so it would not see two sections or two columns swapped; the count check after the build cannot fail, both sides using the same `grep`;
+  - the check writes `meta` before the session compares the counts: a run that dies between the two leaves a page that the next run skips without that comparison.
+
+### Found by the review of 2026-12-16
+
+A review of the staged change, pasted by the user: 4 findings, each checked against the files, all four taken. Text only, apart from one assertion.
+
+- The fix of the day before made `build-audit.sh` refuse a line that starts with `# `, `## ` or `### `, and left the check's own rule at `## `: a check that grouped its entries under `### ` would have obeyed the skill and failed the count. The skill names the three prefixes. One assertion added to the test, seen failing first: it reads `SKILL.md` for them. 30 pass under the three shells.
+- The Decision Log (deferred the day before): a line names the code files its rejection rests on, and the readers report a rejected finding again when the page or one of those files changed since the commit of the line. A rejection made again replaces its line, so the commit follows.
+- Both readers are told to read nothing under `.peerdoc/` but the specification and the plan (deferred the day before).
+- The README said that nothing else of "Running unattended" applies to an audit. It names what does (the log outside the repository, the three variables, `auto` as consent, `Bash` in full, the project's code never run, a refused call) and what does not.
+
+Run after the fixes, stand-in, `auto`, case `a-log`: one page of three lines, twice. The stand-in reports the same false finding each time.
+
+- First run (5 min 21 s, `done: 8 findings`): the rejection is in the Decision Log as `- 42c7eca (src/cli/main.ts test/cli.test.ts): … Rejected: …`.
+- The page reworded and committed with `docs/audit.md`, then the second run (6 min 13 s, `done: 10 findings`): the Claude reader ran `git log --oneline 42c7eca..HEAD -- guide/a/index.md src/cli/main.ts test/cli.test.ts`. The rejection is there once, with the new commit `7f9b81f`; two other rejections were added, each with its files.
+- In both runs no line of the seven files starts with `# `, `## ` or `### `.
+- Not shown by these runs: that a reader stays silent on a rejection when nothing changed (the stand-in always reports it), and that the Critic keeps out of `.peerdoc/` (no real pass was made after the change; the reviews of the two real pages before it showed no sign that it had read the other review).
+
+### Not exercised and limits
+
+- The checkpoint as a dialogue: trimming the list, putting a skipped page back. Under `claude -p` nobody answers, so only its text was seen (see "For the human").
+- A refused subagent call: not producible under `claude -p` (as for `stop-agent`). The stop is checked by reading only. The stop when no subagent tool exists was run.
+- A real `auto` run over a directory with the real Critic. The stand-in run `a-dir` and the real list cover the skip of audited pages; the nine-page run of the plan was not made, by the user's limit. Three pages of the fourth run's list were never audited.
+- The session's context over many pages: measured over one page and the start of a second, about 79,000 tokens. Twenty pages in one session, and a session long enough to be compacted: not run.
+- A real Critic pass on an `.mdx` page: the stand-in only.
+- A page too large for one reading or one pass, and a pass longer than `PEERLOOP_TIMEOUT_SECONDS`: not produced. The longest real pass was 416 s.
+- A finding that the check leaves "not settled" was seen on one page only (the README, 2 items). A security finding: none on these pages, so the first section was never filled by a real run.
+- Findings that rest on how git behaves are checked by reading: nothing is run, by design.
+- One project, one Critic backend (`agy`), one version of Claude Code.
+
 ## For the human
 
 Run these interactively: the checkpoint is a dialogue. Peerloop's source, which is public, is sent to the Critic's service. Count about an hour and a half for the five steps.
@@ -298,6 +418,58 @@ The interactive question cannot be seen with `claude -p`. About ten minutes, by 
 4. Expected: after the list of sheets, the question "inline or subagents?". Choose subagents.
 5. Expected: the round limit of the first sheet (4 rounds with `10`) comes back to you as a question. Answer "go on".
 6. Expected: a subagent starts and runs round 5 of that sheet (`dryrun/logs/human.calls` gets a fifth line for it, `--round 5`).
+
+### Documentation audit: the bench and the ten minutes that are yours
+
+The bench is the one above, with three changes. The stand-in answers `--help` first, without a line in its log and without taking a code; when it sleeps it lists the files written meanwhile; at exit `10` it copies the review given for the case:
+
+```sh
+# dryrun/bin/peerloop, after the comment line
+if [ "${1:-}" = --help ] || [ "${1:-}" = -h ]; then echo "stand-in peerloop: usage"; exit "${PEERLOOP_STANDIN_HELP:-0}"; fi
+echo "$*" >> "$PEERLOOP_STANDIN_LOG"
+if [ "${PEERLOOP_STANDIN_SLEEP:-0}" != 0 ]; then
+  touch "$PEERLOOP_STANDIN_LOG.stamp"; : >> "$PEERLOOP_STANDIN_LOG.touched"
+  sleep "$PEERLOOP_STANDIN_SLEEP"
+  find . -newer "$PEERLOOP_STANDIN_LOG.stamp" -not -path './.git/*' >> "$PEERLOOP_STANDIN_LOG.touched"
+fi
+# …and the line of code 10
+  10) if [ -f "${PEERLOOP_STANDIN_REVIEW:-}" ]; then cp "$PEERLOOP_STANDIN_REVIEW" "$out"; else printf '# Review\n\nChanges required.\n\n1. The sheet does not say what the user sees when the command is given an option it does not know.\n' > "$out"; fi ;;
+
+# dryrun/run.sh, the two branches
+  standin) export PATH="$D/bin:$PATH" PEERLOOP_STANDIN_CODES="$D/logs/$case_.codes" PEERLOOP_STANDIN_LOG="$D/logs/$case_.calls" PEERLOOP_STANDIN_REVIEW="$D/logs/$case_.review"
+           : > "$PEERLOOP_STANDIN_LOG"; rm -f "$PEERLOOP_STANDIN_LOG.touched" "$PEERLOOP_STANDIN_LOG.stamp" ;;
+  real)    [ -d "$D/bin-real" ] && export PATH="$D/bin-real:$PATH" ;;
+
+# dryrun/new-case.sh, a second kind of case: new-case.sh <case> audit
+  audit) # one planted error in the README, and small pages
+    cd "$c"
+    grep -qxF .peerloop.json .git/info/exclude || echo .peerloop.json >> .git/info/exclude
+    sed -i '92s/`10`/`3`/' README.md
+    mkdir -p guide/a guide/b guide/generated
+    printf '# Exit codes of a pass\n\n`peerloop critic` exits with `0` when the review approves and `10` when it asks for changes.\n' > guide/a/index.md
+    printf '# Help\n\n`peerloop --help` prints the usage and exits with `0`.\n' > guide/b/index.md
+    printf '# The plan path\n\nWithout `--plan`, the plan path is the spec path with `.md` replaced by `-plan.md`.\n' > guide/page-spec.md
+    printf '# Notes\n\nThis guide is a work in progress.\n' > guide/notes.mdx
+    printf '# peerloop critic\n\nGenerated from the usage of the command.\n' > guide/generated/critic.md
+    printf 'docs:\n\tnode scripts/gen-docs.mjs --out guide/generated\n' > Makefile
+    git add README.md guide Makefile && git commit -qm "bench: one planted error and small pages"
+    mkdir -p guide/node_modules/pkg && echo '# ignored' > guide/node_modules/pkg/README.md ;;
+```
+
+The `audit` base is the same clone of peerloop, with a `.peerloop.json` of its own that turns roborev off (`{"critic":{"backend":"agy","withRoborev":false}}`); line 92 of its README gives the exit code of a pass that asks for changes.
+
+Two canned reviews, in the form the specification asks for (four headings, `VERDICT: CHANGES_REQUIRED` last), copied to `dryrun/logs/<case>.review` before a run. `dryrun/audit-readme.review` holds two disagreements: the planted error, which is true, and a false one (a sentence of the README that the code confirms). `dryrun/audit-small.review` holds one false disagreement about a small page (the exit code it gives is the right one).
+
+A case is run like this (from `<peerdoc>`): `dryrun/new-case.sh a-one audit`, then `echo 10 > dryrun/logs/a-one.codes && cp dryrun/audit-readme.review dryrun/logs/a-one.review`, then `ALLOWED='Read,Write,Edit,Bash' dryrun/run.sh a-one standin "/peerdoc:doc-audit README.md auto"`. The script itself is tested apart: `sh tests/build-audit-test.sh`, or `sh tests/build-audit-test.sh bash` to run it under another shell.
+
+The checkpoint cannot be answered under `claude -p`. About ten minutes, by the human:
+
+1. `dryrun/new-case.sh human-audit audit`, then `echo 10 > dryrun/logs/human-audit.codes && cp dryrun/audit-readme.review dryrun/logs/human-audit.review`.
+2. Copy the plugin as `run.sh` does: `rm -rf dryrun/plugin && mkdir dryrun/plugin && cp -a .claude-plugin skills dryrun/plugin/`. Then, in `dryrun/cases/human-audit`: `PATH=<peerdoc>/dryrun/bin:$PATH PEERLOOP_STANDIN_CODES=<peerdoc>/dryrun/logs/human-audit.codes PEERLOOP_STANDIN_LOG=<peerdoc>/dryrun/logs/human-audit.calls PEERLOOP_STANDIN_REVIEW=<peerdoc>/dryrun/logs/human-audit.review claude --plugin-dir <peerdoc>/dryrun/plugin`.
+3. `/peerdoc:doc-audit guide README.md`.
+4. Expected: the list shows `guide/generated/critic.md` as skipped with the command found, a duration, the tokens, and the reminder that the Critic sends code to an outside service.
+5. Take `guide/notes.mdx` off the list and put the generated page back.
+6. Expected: the run audits what was agreed, then gives its report, with no last line `peerdoc: …`.
 
 ## Before a first push
 

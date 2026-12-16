@@ -1,6 +1,6 @@
 # peerdoc: functional documentation checked against the code — design
 
-Date: 2026-12-06. Status: approved 2026-12-07, implemented; dry run done by the user the same day (results and the few paths still unexercised: `docs/verification-report.md`). Revised twice after external reviews (see "Review log"). Changed on 2026-12-08 by [compact-sheets-design.md](compact-sheets-design.md): rule tables and a collapsed box in the sheets. Changed on 2026-12-09 by [one-shot-run-design.md](one-shot-run-design.md): a subagent per sheet, and an unattended mode.
+Date: 2026-12-06. Status: approved 2026-12-07, implemented; dry run done by the user the same day (results and the few paths still unexercised: `docs/verification-report.md`). Revised twice after external reviews (see "Review log"). Changed on 2026-12-08 by [compact-sheets-design.md](compact-sheets-design.md): rule tables and a collapsed box in the sheets. Changed on 2026-12-09 by [one-shot-run-design.md](one-shot-run-design.md): a subagent per sheet, and an unattended mode. Changed on 2026-12-15 by [doc-audit-design.md](doc-audit-design.md): a second skill that audits existing pages.
 
 `peerdoc` is a working name. It was drafted inside the peerloop repository and is meant to be its own git repository: nothing in it may depend on living inside peerloop.
 
