@@ -17,6 +17,7 @@ const config = {
     hooks: { onBrokenMarkdownLinks: 'throw' },
   },
   themes: ['@docusaurus/theme-mermaid'],
+  clientModules: ['./src/d3-transition.js'],
   presets: [
     [
       'classic',
