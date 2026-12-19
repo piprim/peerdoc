@@ -1,6 +1,6 @@
 # Documentation page check: {{PAGE_PATH}}
 
-<!-- Maintainer note, not part of the specification: requirements 1 to 3 are also in skills/functional-doc/sheet-spec.md, in their form for a sheet. Keep both in step. -->
+<!-- Maintainer note, not part of the specification: requirements 1 to 3 are also in skills/write-doc/functional/page-spec.md, in their form for a sheet. Keep both in step. -->
 
 This specification is for the check of one page of existing documentation against the code. The page was written by hand, for the people who use the project. Nobody is going to rewrite it from this review: the result is a list of the places where the page and the code disagree, and of what the page leaves out.
 

@@ -2,12 +2,12 @@
 # To switch it on: copy this file to .github/workflows/ at the repository root,
 # then choose "GitHub Actions" as the source in the repository's Pages settings.
 # A Pages site is public on most plans, even when the repository is private.
-name: Functional documentation
+name: __WORKFLOW_NAME__
 
 on:
   push:
     branches: [main, master]
-    paths: ['docs/functional/**', 'docs-site/**']
+    paths: ['__DOCS_DIR__/**', '__SITE_DIR__/**']
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     defaults:
       run:
-        working-directory: docs-site
+        working-directory: __SITE_DIR__
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -42,6 +42,6 @@ jobs:
           DOCS_BASE_URL: ${{ steps.pages.outputs.base_path }}/
       - uses: actions/upload-pages-artifact@v5
         with:
-          path: docs-site/build
+          path: __SITE_DIR__/build
       - id: deploy
         uses: actions/deploy-pages@v5

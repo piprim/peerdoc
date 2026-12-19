@@ -105,7 +105,7 @@ Turn the paths into a list of pages:
 - A directory means the pages git tracks under it (`git -c core.quotePath=false ls-files -- "<directory>"`, so that a name with an accent is listed as it is). Ignored and untracked files are never read.
 - A path that gives no page: stop and name it.
 - A page reached twice is audited once. Named as a path of its own, it counts as named even when a directory also reaches it.
-- `docs/audit.md` and the files `functional-doc` wrote under `docs/functional/` are left out of a directory. A sheet named as a path of its own is audited. `docs/audit.md` named as a path of its own gives no page: stop.
+- `docs/audit.md`, the files `write-doc` wrote under `docs/functional/`, and the files under `docs/reference/` whose line 2 is `<!-- peerdoc:reference -->` are left out of a directory. A hand-written page under `docs/reference/` is audited like any page. A sheet named as a path of its own is audited. `docs/audit.md` named as a path of its own gives no page: stop.
 
 **Generated pages.** A page does not say that it is generated. Look for a generator: a command in a Makefile, a script, a package manifest or a CI file that writes into a directory you were given or a subdirectory of it, or a "generated" notice in the files. Read these files; run nothing. The pages a generator writes are proposed as skipped, with the command found; in `auto` they are skipped. This is for pages reached through a directory: a generated page named as a path of its own is audited.
 

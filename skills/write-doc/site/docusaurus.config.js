@@ -1,4 +1,4 @@
-// Site that renders ../docs/functional in place. Written by peerdoc.
+// Site that renders __DOCS_PATH__ in place. Written by peerdoc.
 // The documentation stays plain Markdown: nothing here requires a change in the sheets.
 
 /** @type {import('@docusaurus/types').Config} */
@@ -22,7 +22,7 @@ const config = {
     [
       'classic',
       {
-        docs: { path: '../docs/functional', routeBasePath: '/', sidebarPath: './sidebars.js' },
+        docs: { path: '__DOCS_PATH__', routeBasePath: '/', sidebarPath: './sidebars.js' },
         blog: false,
       },
     ],

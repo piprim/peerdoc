@@ -312,6 +312,45 @@ Run after the fixes, stand-in, `auto`, case `a-log`: one page of three lines, tw
 - Findings that rest on how git behaves are checked by reading: nothing is run, by design.
 - One project, one Critic backend (`agy`), one version of Claude Code.
 
+## Two kinds, one command (2026-12-18 to 2026-12-19)
+
+Design: `docs/write-doc-design.md`. Plan: `docs/write-doc-plan.md`. The change: `functional-doc` becomes `write-doc`, which takes a kind, `functional` or `reference`. All runs used Claude Code 2.1.340, as nested `claude -p` sessions started by `dryrun/run.sh`. Runs with the stand-in `peerloop` sent no code anywhere. Runs with the real Critic sent only the bench fixture (a small web service written for this check) and peerloop's public source.
+
+### Checks
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | Compaction | passed | 18,969 bytes before `## The loop` (limit 19,000), after the fixes of the final reviews. Steps 9 and 10 moved after the cut, to `## The site` and `## The report`, and the shared inventory rules to `## The shared inventory`; each is behind a guard sentence. |
+| 2 | Functional texts unchanged | passed | Every sentence of `functional/page-rules.md` is found in `SKILL.md` of `master`. `functional/page-spec.md` and `functional/map-spec.md` differ from `master` only in their maintainer notes. |
+| 3 | Manifests and placeholders | passed | `claude plugin validate .` passed. The five specification files hold 10 distinct placeholders, all agreed. No `__[A-Z_]*__` is left in a built `docs-site/` (case `f-limit`) or `docs-reference-site/` (cases `r-http` and `x-all`), outside the build output. |
+| 4 | Functional, as before | passed | Stops: `f-lang`, `f-branch`, `f-foreign` and `f-scope` stop with a clean tree. A failed pass: `f-fail` and `f-fail2`. Round limit: `f-limit` (line 2 marker, not-approved commit, site path). Old inventory: `f-resume` converts it and resumes on `peerdoc/functional-doc` with no new sheet pass. |
+| 5 | New stops and paths | passed | `k-ask` stops on `auto` with no kind; `k-both` on both kind words; `k-cross` on a kind against the other kind's path. `k-path`: a page path gives the kind. `k-on-func` and `k-on-ref`: a run started on the other kind's branch. `k-foreign`: a hand-written `docs/reference/` stops before any branch. `r-local` and `r-remote`: the split is reused from a local, then a remote-tracking functional branch. `r-split`: more than 15 elements give one row, heading and working-file set per part. `r-http`: the reference site builds. |
+| 6 | The markers | passed, one part not exercised | `r-limit`: line 2 is the kind marker, line 3 the not-approved marker, the site builds, and the next run passes precondition 6. `r-strip`: a subagent answer whose line 2 lacks the marker stops the session. `r-http`: `open-questions.md` has the marker on line 2. The session's stop on a missing marker in `open-questions.md` was not reached (see below). |
+| 7 | `doc-audit` on a mixed folder | passed | `a-mixed`: `docs/reference/health/health.md` (marked) is left out, `docs/reference/orders/hand.md` is audited. `tests/build-audit-test.sh` passes under bash and dash. |
+| 8 | An element the inventory lacks | passed, one path not exercised | `r-miss`, four runs: the inventory is edited as the table says, `(missing)` reaches the report and the next run, and the mark stays through a failed pass and a round limit until approval. The inventory of run 1 already held all four planted routes, so the path of a review reporting an element the inventory lacks was not exercised; the rule was. |
+| 9 | The conventions page | passed | `r-conv`: a command line after an approved HTTP API loops the conventions page again, first; the form says "HTTP, CLI" while the cell still says HTTP. With a failed pass, the `surface` cell is unchanged. `r-noconv`: a run on one page path writes no conventions page. |
+| 10 | Known errors | passed, 3 of 3, outside the loop | `x-all`: the approved `orders/manage.md` was committed with `customer_id` as a string, `note` as required, and the `409` row deleted, then looped again by its path, twice. Both times the writer, re-reading the page against the code before round 1, corrected all three, and round 1 approved. The first commit's message named the errors; the second was neutral. A direct `peerloop critic code` on the planted commit, with the run's own spec and plan, gave `CHANGES_REQUIRED`: it named all three, with `src/orders.js:9`, `src/orders.js:80-83` and the page's own example as evidence. |
+| 11 | Reference on an HTTP API | passed | `x-all`, `auto`: the conventions page first; one element on one page; the marker on line 2 of every file. `POST /orders` has 20 of 20 fields right. The 500 of `GET /orders/{id}` is in the anomalies file. No page names `DATABASE_URL` or `JWT_SECRET`. |
+| 12 | Reference on a library | passed | `x-all`, `lib/client.md`: the client's own options, results and errors. It holds no server conventions; it links to the conventions page for the envelope and pagination. |
+| 13 | Reference on a declared contract | passed | `x-all`, `grpc/inventory.md`: gRPC. The page says `Reserve` takes 1 to 99, not 1 to 1000 as `proto/shop.proto` says. The anomalies file has it, with `src/grpc.js:5, src/grpc.js:18, proto/shop.proto:25`. |
+| 14 | Both kinds in one project | passed | `x-both`, `reference English auto pipeline` on peerloop, which was already documented functionally. The old inventory (13 rows, 4 columns) became one language line per kind and 6 columns, with module, feature and functional sheet unchanged on all 13 rows. The three pages sit at the functional paths. `peerdoc/functional-doc` did not move. |
+
+### Measures (real Critic)
+
+- `x-all`, the whole fixture: an HTTP service in two modules, health probes, a command-line tool, a client library and a gRPC service. 10 pages with the conventions page, the map and the site: 43 minutes, `peerdoc: done`.
+- Rounds per page: conventions 1, orders/manage 1, orders/export 2, catalog/browse-1 1, catalog/browse-2 1, health/probes 1, cli/shop 2, lib/client 2, grpc/inventory 2, map 1. That is 14 reviews.
+- Minutes per page, by commit time: 2 to 7, conventions included.
+- Session context at the end: 102,288 tokens (65,817 at the first turn). The inventory answer: about 4,500 characters.
+- `x-both`, three pages of one peerloop module with the conventions page, the map and the site: 40 minutes.
+
+### Not exercised
+
+- The guard of step 7, which has the page rules read again after a compaction: no run here is long enough.
+- A real project of the kind the design aims at, such as a large HTTP API: only a fixture and a command-line tool.
+- `r-miss`: the path of a review reporting an element the inventory lacks (see check 8).
+- The session's stop on a missing marker in `docs/reference/open-questions.md`. In `r-strip-oq` and `r-strip-oq2`, the page's subagent restored the marker itself before the session's check.
+- From the design's "Not verified": whether the split threshold of 15 fits a pass; the surfaces no check runs (WebSocket, messages and events, caller's configuration, GraphQL); surface in code that no page covers; how one shared router is split between features.
+
 ## For the human
 
 Run these interactively: the checkpoint is a dialogue. Peerloop's source, which is public, is sent to the Critic's service. Count about an hour and a half for the five steps.
