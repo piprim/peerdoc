@@ -1,11 +1,11 @@
 ---
 name: write-doc
-description: Use when asked to write or refresh documentation of the current project checked against its code by an independent read-only critic (peerloop) - functional, for product teams, or a reference of its public surface, for client developers.
+description: Use when asked to write or refresh documentation of the current project checked against its code by an independent read-only critic (peerloop) - functional, for product teams; a reference of its public surface, for client developers; or technical, for the developers who work inside the project.
 ---
 
 # Documentation, checked against the code
 
-You write documentation of the current project, of one kind per run: `functional`, for product and business readers, or `reference`, the public surface for developers who write clients of it. You are the Builder. The Critic is another model, run read-only by the `peerloop` CLI: it checks each sheet against the code, and you fix the sheet until the Critic approves it. For `reference`, a sheet is a page.
+You write documentation of the current project, of one kind per run: `functional`, for product and business readers; `reference`, the public surface for developers who write clients of it; `technical`, for the developers who work inside the project. You are the Builder. The Critic is another model, run read-only by the `peerloop` CLI: it checks each sheet against the code, and you fix the sheet until the Critic approves it. For `reference` and `technical`, a sheet is a page.
 
 The documentation says only what the code does. What the code cannot tell is asked, never invented.
 
@@ -15,32 +15,33 @@ Files of this skill, in `${CLAUDE_PLUGIN_ROOT}/skills/write-doc/`: per kind, `<k
 
 All optional, in any order:
 
-- the kind, `functional` or `reference`, as a word on its own;
+- the kind, `functional`, `reference` or `technical`, as a word on its own;
 - a language, by name or tag;
-- a scope: one module or one feature;
+- a scope: one module or one feature; for `technical`, one topic;
 - an existing sheet's path, to loop it again whatever its state;
 - the word `auto` on its own: nobody is there; the inventory as built, and the code sent to the Critic's service, are accepted. See "Unattended (auto)". The scope limits the run; without one, a sheet path limits it to that sheet.
 
-A path that contains one of these words is a path. A module or feature named `functional`, `reference` or `auto` cannot be given as a scope.
+A path that contains one of these words is a path. A module or feature named `functional`, `reference`, `technical` or `auto` cannot be given as a scope.
 
-No kind word: a sheet path under a kind's folder gives the kind; otherwise ask which kind, `functional` or `reference`. In `auto`, stop with `peerdoc: stopped: no kind given`. Both kind words, or a kind word and a sheet path under the other kind's folder: stop. These stops come before step 3: no branch is created.
+No kind word: a sheet path under a kind's folder gives the kind; otherwise ask which kind, `functional`, `reference` or `technical`. In `auto`, stop with `peerdoc: stopped: no kind given`. Two kind words or more, or a kind word and a sheet path under another kind's folder: stop. These stops come before step 3: no branch is created.
 
 ## What you produce
 
-| | functional | reference |
-|---|---|---|
-| Branch | `peerdoc/functional-doc` | `peerdoc/reference-doc` |
-| Sheets | `docs/functional/<module>/<feature>.md` | `docs/reference/<module>/<page>.md` |
-| Map | `docs/functional/README.md` | `docs/reference/README.md` |
-| Shared behaviour | a cross-cutting sheet | `docs/reference/conventions.md`, if any |
-| Open questions | `docs/functional/open-questions.md` | `docs/reference/open-questions.md` |
-| Anomalies, not in the site | `docs/functional-anomalies.md` | `docs/reference-anomalies.md` |
-| Site | `docs-site/` | `docs-reference-site/` |
-| Working files | `.peerdoc/` | `.peerdoc/reference/` |
-| Commits | `docs(functional): …` | `docs(reference): …` |
-| Kind marker | none | `<!-- peerdoc:reference -->`, line 2 of every file under `docs/reference/` |
+| | functional | reference | technical |
+|---|---|---|---|
+| Branch | `peerdoc/functional-doc` | `peerdoc/reference-doc` | `peerdoc/technical-doc` |
+| Sheets | `docs/functional/<module>/<feature>.md` | `docs/reference/<module>/<page>.md` | `docs/technical/<page>.md` |
+| Map | `docs/functional/README.md` | `docs/reference/README.md` | `docs/technical/README.md` |
+| Shared behaviour | a cross-cutting sheet | `docs/reference/conventions.md`, if any | none |
+| Open questions | `docs/functional/open-questions.md` | `docs/reference/open-questions.md` | `docs/technical/open-questions.md` |
+| Anomalies, not in the site | `docs/functional-anomalies.md` | `docs/reference-anomalies.md` | `docs/technical-anomalies.md` |
+| Site | `docs-site/` | `docs-reference-site/` | `docs-technical-site/` |
+| Working files | `.peerdoc/` | `.peerdoc/reference/` | `.peerdoc/technical/` |
+| Page list | `.peerdoc/inventory.md` | `.peerdoc/inventory.md` | `.peerdoc/technical/pages.md` |
+| Commits | `docs(functional): …` | `docs(reference): …` | `docs(technical): …` |
+| Kind marker | none | `<!-- peerdoc:reference -->`, line 2 of every file under `docs/reference/` | `<!-- peerdoc:technical -->`, the same under `docs/technical/` |
 
-Below, `<branch>`, `<docs>` (the sheets' folder), `<anomalies>`, `<site>`, `<work>` (working files) are the run's kind's. `.peerdoc/` is excluded from git; `.peerdoc/inventory.md` serves both kinds. Names in paths are ASCII kebab-case whatever the language; titles and contents are in the documentation language. Links between pages are relative `.md` links. The kind marker never moves.
+Below, `<branch>`, `<docs>` (the sheets' folder), `<anomalies>`, `<site>`, `<work>` (working files), `<list>` (the page list) are the run's kind's. `.peerdoc/` is excluded from git; `.peerdoc/inventory.md` serves `functional` and `reference`. Names in paths are ASCII kebab-case whatever the language; titles and contents are in the documentation language. Links between pages are relative `.md` links. The kind marker never moves.
 
 ## Never
 
@@ -61,13 +62,13 @@ With `auto`, nothing is asked:
 | Today | With `auto` |
 |---|---|
 | Kind | the argument or a sheet path; neither: stop |
-| Language | from the kind's existing sheets, the argument, or the kind's line in the inventory; none of the three: stop |
+| Language | from the kind's existing sheets, the argument, or the kind's line in `<list>`; none of the three: stop |
 | Checkpoint | skipped (6a), not the setup (6b). Every sheet in the scope that is missing, not approved or to loop again is written |
 | A scope or a sheet path that matches nothing | stop, at step 5; the branch of step 3 stays. All its sheets approved: none is written; steps 8 to 10 still run |
 | Inline or subagents | subagents, from step 5. No tool to start one: inline, and the report says so. The call is refused: stop, say which permission is missing |
 | Round limit | the sheet or map is kept unapproved as "The loop" says, and committed |
 | A failed pass | exit 1: the same round once more, no edit before it, once per sheet; failing again, or any other code: stop |
-| Branch | `<branch>` exists and is not current, or the other kind's branch is current: stop; never switch |
+| Branch | `<branch>` exists and is not current, or another kind's branch is current: stop; never switch |
 | Foreign files in `<docs>/` or `<site>/` | stop |
 | The site cannot be installed | as step 9 says. Not a stop |
 | The site build fails and the documentation cannot be fixed | stop |
@@ -104,7 +105,8 @@ Stop, and say which one failed, unless all of these hold:
 6. Nothing foreign is in the way. Stop, list the files and ask the human what to do if:
    - `<site>/` exists and its `docusaurus.config.js` is missing or does not read `../<docs>`;
    - `functional`: `docs/functional/` holds any file that is neither `README.md`, `open-questions.md`, nor a `<module>/<feature>.md` sheet. A file at that depth counts as a sheet if `.peerdoc/inventory.md` lists it, if `README.md` links to it, or if it has the six sections of "The sheet" in `functional/page-rules.md`. A mix of sheets and foreign files also stops;
-   - `reference`: a file under `docs/reference/` whose line 2 (`sed -n 2p`) is not the kind marker.
+   - `reference`: a file under `docs/reference/` whose line 2 (`sed -n 2p`) is not the kind marker;
+   - `technical`: the same test, on `docs/technical/`.
 
    Never overwrite such files.
 
@@ -112,14 +114,14 @@ If the human forbids commits, see "No-commit fallback" before going on.
 
 ### 2. Language
 
-From the kind's existing sheets; otherwise the argument; otherwise the kind's line in `.peerdoc/inventory.md`; otherwise ask once. The inventory, untracked and maybe stale, never overrides an argument. Derive the locale tag for the site (`fr`, `en`, `pt-BR`).
+From the kind's existing sheets; otherwise the argument; otherwise the kind's line in `<list>`; otherwise ask once. That file, untracked and maybe stale, never overrides an argument. Derive the locale tag for the site (`fr`, `en`, `pt-BR`).
 
 ### 3. Branch
 
 All work happens on `<branch>`:
 
 - it is the current branch: resume;
-- the other kind's branch is current: stop and ask: a new branch would carry its commits;
+- another kind's branch is current: stop and ask: a new branch would carry its commits;
 - it does not exist: create it from the current `HEAD` (`git checkout -b <branch>`);
 - it exists and is not the current branch: stop and ask the human whether to switch to it and resume, or to delete or rename it first. Do not switch on your own.
 
@@ -130,6 +132,8 @@ Name and technical stacks, from the manifests and the README.
 ### 5. Inventory
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/write-doc/<kind>/page-rules.md` now, all of it, if you have not: it says what this step adds for the kind, and where to look.
+
+`technical`: its page rules say the whole step. Of this step only the rules on names and on how to explore apply, and who does it in `auto`.
 
 List the entry points before writing anything: routes and pages (public ones included), commands and options, scheduled tasks, configuration keys, API endpoints. A project without screens has entry points too. Group them into features, features into modules.
 
@@ -144,48 +148,31 @@ List the entry points before writing anything: routes and pages (public ones inc
 
 ### 6. Checkpoint
 
-**6a. Checkpoint (not in `auto`).** Show the human:
-
-- the sheets to write, by module, with their paths, and the existing ones with their state (approved, not approved, to loop again); `reference`: the conventions page and any split;
-- any name you changed to avoid a collision;
-- a rough duration: from earlier runs of this project if any; else `functional`: 10 to 40 minutes per sheet (6 to 15 on a small command-line tool, about 40 on a web application's feature); `reference`: 2 to 15 minutes per page (two small projects);
-- that the Critic sends the code it reads to an outside service.
-
-Then ask how to write the sheets: **inline** (they see the work; a long list in batches of one module per session: git records which sheets are done) or with **subagents** (a fresh agent per sheet; the session stays small). Recommend subagents above 5 sheets. With no tool to start a subagent, or in the no-commit fallback, do not ask: the run is inline; give the advice on batches.
-
-Wait for their agreement. They may trim the list.
+**6a. Checkpoint (not in `auto`).** As `## The checkpoint` says. If `## The checkpoint` is not in front of you word for word, read it again from this file before you go on.
 
 **6b. Setup (once the run goes on, before step 7).** Then, and only then, start writing:
 
 1. Add `.peerdoc/` to the file given by `git rev-parse --git-path info/exclude`, if that line is not already there.
-2. Save `.peerdoc/inventory.md`: a line per kind that has run (`functional: French fr`), then `module | feature | functional sheet | reference page | entry points | surface`. Update the kind's columns; keep every other row, column and line. The old form is converted: its line becomes the `functional:` line, `sheet path` the functional sheet, the reference columns empty.
-3. `mkdir -p <work>`; empty or create `<work>/run-log.md`: a run does not report an earlier one's sheets.
+2. `mkdir -p <work>`; empty or create `<work>/run-log.md`: a run does not report an earlier one's sheets.
+3. Save the list. `technical`: `<list>`, in the form its page rules give; `.peerdoc/inventory.md` is neither created nor touched. Else `.peerdoc/inventory.md`: a line per kind that has run (`functional: French fr`), then `module | feature | functional sheet | reference page | entry points | surface`. Update the kind's columns; keep every other row, column and line. The old form is converted: its line becomes the `functional:` line, `sheet path` the functional sheet, the reference columns empty.
 
 ### 7. Each sheet
 
-One sheet at a time, never two in parallel. `reference`: the conventions page comes first when it is in the run: with no scope or a module or feature scope, when it is missing, not approved, or its `surface` cell lacks a kind of surface a page of this run has; with a sheet path, only if it is that path.
+One sheet at a time, never two in parallel. `reference`: the conventions page comes first when it is in the run: with no scope or a module or feature scope, when it is missing, not approved, or its `surface` cell lacks a kind of surface a page of this run has; with a sheet path, only if it is that path. `technical`: the order of its page rules, "The order"; if that section is not in front of you word for word, read it again.
 
 With subagents, one subagent does items 1 to 3 for each sheet: see "One subagent per sheet". If that section is not in front of you word for word, read it again from `${CLAUDE_PLUGIN_ROOT}/skills/write-doc/SKILL.md` before you start the next subagent. Inline, if the kind's page rules are not in front of you word for word, read them again before the next sheet. Inline, you do:
 
 1. Write the sheet (the kind's page rules) and its entries in `<anomalies>` (see "Anomalies").
 2. Take them through the loop (see "The loop").
-3. On approval, write its section in `<docs>/open-questions.md` (see "Open questions"), then commit: `git add` the sheet, and the anomalies file and `open-questions.md` if they exist, naming each file, never `git add -A`; message `docs(<kind>): <feature>` (`reference`: `<module>/<page>`). `reference`: check first that line 2 of the sheet and of `open-questions.md` is the kind marker.
+3. On approval, write its section in `<docs>/open-questions.md` (see "Open questions"), then commit: `git add` the sheet, and the anomalies file and `open-questions.md` if they exist, naming each file, never `git add -A`; message `docs(<kind>): <feature>` (`reference`: `<module>/<page>`; `technical`: `<page>`). `reference`, `technical`: check first that line 2 of the sheet and of `open-questions.md` is the kind marker.
 
 In the anomalies file and in `open-questions.md` a sheet has one section: added the first time, replaced when the sheet is looped again, never duplicated.
 
-`reference`, after each sheet: read `.peerdoc/inventory.md` again; a new row in the scope joins the list. Only the session removes a `(missing)` mark, after a verified `approved` or its own commit of one, and sets the conventions cell to the kinds now covered, after a verified `approved` or `kept unapproved`, or its own commit.
+`reference`, `technical`, after each sheet: read `<list>` again; a new row in the scope joins the list. Only the session removes a `(missing)` mark, after a verified `approved` or its own commit of one, and, for `reference`, sets the conventions cell to the kinds now covered, after a verified `approved` or `kept unapproved`, or its own commit.
 
 ### 8. The map
 
-Write `<docs>/README.md` in the documentation language. What it holds: the kind's page rules, "The map".
-
-End it with this line, translated into the documentation language, in italics: "Generated with [peerdoc](https://github.com/piprim/peerdoc). Each sheet is checked against the code by an independent reader; a sheet that was not approved says so at its top." An existing map that lacks the line gets it the next time its text changes, not before.
-
-- It links only to sheets that exist; one not written yet is listed as planned, without a link, or left out.
-- Take it through the loop with `<kind>/map-spec.md`, then commit it (`docs(<kind>): map`).
-- Bring it up to date in every run that added or changed a sheet, and whenever it is missing, carries the not-approved marker or does not list every existing sheet. Loop it again only if its text changed (`git status --porcelain=v1 -- <docs>/README.md` prints a line) or it carries that marker.
-- The map is never dropped. If it hits the round limit and the human keeps it, it is committed like a sheet kept unapproved, with the same marker and sentence.
-- With subagents, a subagent does this step (`Role: map`).
+As `## The map` says. If `## The map` is not in front of you word for word, read it again from this file before you go on.
 
 ### 9. The site
 
@@ -208,7 +195,7 @@ For the session.
 ```text
 Plugin root: ${CLAUDE_PLUGIN_ROOT}
 Read skills/write-doc/SKILL.md and skills/write-doc/<kind>/page-rules.md under that root, all of both, then do what the section "If you are a subagent" says.
-Kind: <functional | reference>
+Kind: <functional | reference | technical>
 Role: <sheet | map | inventory>
 Language: <language>
 Mode: <interactive | auto>
@@ -223,7 +210,7 @@ Mode: <interactive | auto>
 [Rounds allowed: <k>]
 ```
 
-`Sheet` to `State` for a sheet; `Scope`, `Split from` for the inventory; none for the map; the last three for a take-over. `Entry points`: the row as `.peerdoc/inventory.md` has it now, `(missing)` elements as plain ones; for the conventions page, the kinds it must cover after this run.
+`Sheet` to `State` for a sheet; `Scope`, `Split from` for the inventory; none for the map; the last three for a take-over. `Feature`: `<page>` for `technical`. `Entry points`: the row as `<list>` has it now, `(missing)` elements as plain ones; for the conventions page, the kinds it must cover after this run.
 
 **The answer** of a sheet or the map, nothing more. For the map, `sheet: <docs>/README.md`; `unchanged` is for the map only:
 
@@ -251,7 +238,7 @@ With subagents, never read a review.
 | `round limit` | not in `auto`; the `review` file exists (tree dirty) |
 | `failed`, no answer, another form, a line above that does not hold | stop |
 
-`reference`: line 2 of the sheet, and of `docs/reference/open-questions.md` if it exists, is the kind marker; else stop, naming the marker. An inventory answer without its table: stop, except as step 5 says. A stop: no next sheet, no map, no site. Say which sheet, show the error or mismatch, say the tree may be dirty.
+`reference`, `technical`: line 2 of the sheet, and of `<docs>/open-questions.md` if it exists, is the kind marker; else stop, naming the marker. An inventory answer without its table: stop, except as step 5 says. A stop: no next sheet, no map, no site. Say which sheet, show the error or mismatch, say the tree may be dirty.
 
 **Next.**
 
@@ -262,11 +249,11 @@ With subagents, never read a review.
 
 ## The loop
 
-`reference`: before any commit of a sheet or the map, check that line 2 is the kind marker.
+`reference`, `technical`: before any commit of a sheet or the map, check that line 2 is the kind marker.
 
-For one sheet, with `<id>` standing for `<module>-<feature>` (`reference`: `<module>-<page>`; `conventions` for the conventions page):
+For one sheet, with `<id>` standing for `<module>-<feature>` (`reference`: `<module>-<page>`; `conventions` for the conventions page; `technical`: `<page>`):
 
-1. **Specification.** Copy `${CLAUDE_PLUGIN_ROOT}/skills/write-doc/<kind>/page-spec.md` to `<work>/<id>-spec.md`, replacing `{{SHEET_PATH}}`, `{{FEATURE}}` and `{{LANGUAGE}}`. `{{FEATURE}}` is the exact text of the sheet's heading in the anomalies file, `<module> / <feature>` (`<module> / <page>`), so that two modules with a feature of the same name cannot be confused. For `docs/reference/conventions.md`, copy `reference/conventions-spec.md` instead, replacing `{{LANGUAGE}}` and `{{SURFACE_KINDS}}` (the kinds of surface it must cover after this run).
+1. **Specification.** Copy `${CLAUDE_PLUGIN_ROOT}/skills/write-doc/<kind>/page-spec.md` to `<work>/<id>-spec.md`, replacing `{{SHEET_PATH}}`, `{{FEATURE}}` and `{{LANGUAGE}}`. `{{FEATURE}}` is the exact text of the sheet's heading in the anomalies file, `<module> / <feature>` (`<module> / <page>`; `technical`: `<page>`), so that two modules with a feature of the same name cannot be confused. `technical`: replace also `{{TOPIC}}`, the topic of the page's row in `<list>`, and `{{FORM}}`: `whole` when that row is the only one of its topic, `overview` when the topic has several rows and the page is `<topic>`, `part` otherwise. For `docs/reference/conventions.md`, copy `reference/conventions-spec.md` instead, replacing `{{LANGUAGE}}` and `{{SURFACE_KINDS}}` (the kinds of surface it must cover after this run).
 2. **Plan.** Write `<work>/<id>-plan.md` in the layout of "The plan" in the kind's page rules. If the file exists, keep `## Decision Log` as it is: it holds the findings already rejected, with their reasons.
 3. **Critic pass**, starting at round 1:
 
@@ -287,19 +274,19 @@ When you fix a sheet, the rules of the kind's page rules apply to every round: s
 
 **A sheet kept unapproved** is committed, so that nothing uncommitted leaks into the next sheet's review:
 
-- put the marker `<!-- peerdoc:not-approved -->` on the line right after the sheet's `# Title` line (`reference`: on line 3, under the kind marker). Never before the title, and never inside YAML front matter if the sheet has one: the site would lose the page title;
+- put the marker `<!-- peerdoc:not-approved -->` on the line right after the sheet's `# Title` line (`reference`, `technical`: on line 3, under the kind marker). Never before the title, and never inside YAML front matter if the sheet has one: the site would lose the page title;
 - under the title, add one sentence in italics, in the documentation language, meaning: "This sheet has not been approved by the independent review; it may contain errors.";
 - add ` (unverified)` to the heading of its section in the anomalies file;
-- `git add` the sheet and the anomalies file, by name, and commit with the message `docs(<kind>): <feature> (not approved)` (`reference`: the page).
+- `git add` the sheet and the anomalies file, by name, and commit with the message `docs(<kind>): <feature> (not approved)` (`reference`: the page; `technical`: `docs(technical): <page> (not approved)`).
 
-**The map** goes through the same loop with `<id>` = `map`: `<work>/map-spec.md` is `<kind>/map-spec.md` with `{{LANGUAGE}}` replaced, and `<work>/map-plan.md` has the sections `## Existing sheets` (paths), `## Inventory` (every sheet of the kind, written or not) and `## Decision Log`. The first two are refreshed in every run; the Decision Log is kept.
+**The map** goes through the same loop with `<id>` = `map`: `<work>/map-spec.md` is `<kind>/map-spec.md` with `{{LANGUAGE}}` replaced, and `<work>/map-plan.md` has the sections `## Existing sheets` (paths), `## Inventory` (every sheet of the kind, written or not; `technical`: every row of `<list>`) and `## Decision Log`. The first two are refreshed in every run; the Decision Log is kept.
 
 ## Running it again
 
-There is no state file: git is the state, and for `reference` the inventory too.
+There is no state file: git is the state, and for `reference` and `technical` the page list too.
 
 - A committed sheet is approved, unless it carries the marker `<!-- peerdoc:not-approved -->`.
-- `reference`: an approved page whose row has a `(missing)` element, and an approved conventions page whose `surface` cell lacks a kind of surface that a page of the run has, are to loop again. A page whose row got its `(missing)` mark at step 7 of this run is not looped again by it: the report lists it. A mark added at step 5 makes its page loop again in this run.
+- `reference`, `technical`: an approved page whose row has a `(missing)` element is to loop again; `reference`: so is an approved conventions page whose `surface` cell lacks a kind of surface that a page of the run has. A page whose row got its `(missing)` mark at step 7 of this run is not looped again by it: the report lists it. A mark added at step 5 makes its page loop again in this run.
 - A later run skips the approved sheets, and writes the missing ones, the unapproved ones and those to loop again.
 - A sheet named as argument goes through the loop again whatever its state.
 - A sheet that goes through the loop again is first put in the form the kind's page rules give in "Before a new loop", before round 1. Not when the same round is run again after a failed pass: the sheet is not touched then.
@@ -307,8 +294,39 @@ There is no state file: git is the state, and for `reference` the inventory too.
 
 ## The shared inventory
 
+Shared by `functional` and `reference` only: "the other kind" below is the other of those two. A `technical` run skips this section.
+
 - A row with `—` in the column of the run's kind has none: the run skips it. Rows only the other kind needs (a health check, the second and later parts of a split page, the conventions page) carry it.
 - No inventory: look for the other kind's pages (`<other docs>`, `<other branch>`: `docs/functional` and `peerdoc/functional-doc` for `reference`, the reverse for `functional`; of `docs/reference`, only files whose line 2 is the kind marker count, so hand-written pages there are not a split): in the working tree, then on the local branch `<other branch>`, then on a remote-tracking branch of that name, whatever the remote is called (`git for-each-ref --format='%(refname:short)' "refs/remotes/*/<other branch>"`). Read the split from the first found with `git ls-tree` and `git show`, never checking out. Several remotes have it: ask which (in `auto`, stop); a subagent answers their names and no table. A form line `Split from: <branch>` names the one to read. Nothing found: build the split with the shared rules of step 5.
+
+## The checkpoint
+
+Step 6a. Show the human:
+
+- the sheets to write, by module, with their paths, and the existing ones with their state (approved, not approved, to loop again); `reference`: the conventions page and any split;
+- any name you changed to avoid a collision;
+- a rough duration: from earlier runs of this project if any; else `functional`: 10 to 40 minutes per sheet (6 to 15 on a small command-line tool, about 40 on a web application's feature); `reference`: 2 to 15 minutes per page (two small projects);
+- that the Critic sends the code it reads to an outside service.
+
+Then ask how to write the sheets: **inline** (they see the work; a long list in batches of one module per session: git records which sheets are done) or with **subagents** (a fresh agent per sheet; the session stays small). Recommend subagents above 5 sheets. With no tool to start a subagent, or in the no-commit fallback, do not ask: the run is inline; give the advice on batches.
+
+`technical`: as its page rules say in "The checkpoint".
+
+Wait for their agreement. They may trim the list.
+
+## The map
+
+Step 8.
+
+Write `<docs>/README.md` in the documentation language. What it holds: the kind's page rules, "The map".
+
+End it with this line, translated into the documentation language, in italics: "Generated with [peerdoc](https://github.com/piprim/peerdoc). Each sheet is checked against the code by an independent reader; a sheet that was not approved says so at its top." An existing map that lacks the line gets it the next time its text changes, not before.
+
+- It links only to sheets that exist; one not written yet is listed as planned, without a link, or left out.
+- Take it through the loop with `<kind>/map-spec.md`, then commit it (`docs(<kind>): map`).
+- Bring it up to date in every run that added or changed a sheet, and whenever it is missing, carries the not-approved marker or does not list every existing sheet. Loop it again only if its text changed (`git status --porcelain=v1 -- <docs>/README.md` prints a line) or it carries that marker.
+- The map is never dropped. If it hits the round limit and the human keeps it, it is committed like a sheet kept unapproved, with the same marker and sentence.
+- With subagents, a subagent does this step (`Role: map`).
 
 ## The site
 
@@ -316,7 +334,7 @@ Step 9.
 
 1. If `<site>/` is absent, copy `${CLAUDE_PLUGIN_ROOT}/skills/write-doc/site/` to `<site>/` (including its `.gitignore`), and replace every placeholder:
    - in `docusaurus.config.js`, each `__PROJECT_NAME__` and each `__LOCALE__` with the JSON encoding of the value, quotes included: `"My project"`, `"fr"`. The JSON encoding keeps a quote or a backslash in a name from breaking the file. Each `__DOCS_PATH__` with `../<docs>`, as plain text;
-   - in `github-pages.yml`, as plain text: `__WORKFLOW_NAME__` with `Functional documentation` or `Reference documentation`, `__DOCS_DIR__` with `<docs>`, each `__SITE_DIR__` with `<site>`.
+   - in `github-pages.yml`, as plain text: `__WORKFLOW_NAME__` with `Functional documentation`, `Reference documentation` or `Technical documentation`, `__DOCS_DIR__` with `<docs>`, each `__SITE_DIR__` with `<site>`.
 
    An existing `<site>/` is not touched.
 2. If `<site>/node_modules` is missing, install, inside `<site>/`: `npm ci` when `package-lock.json` exists, `npm install` otherwise.
@@ -333,16 +351,18 @@ Step 10. Tell the human:
 
 - the sheets approved and the sheets not approved;
 - the remarks left by approving reviews and not applied, sheet by sheet, with the path of each review;
-- `reference`: the `(missing)` elements and their pages, read from `.peerdoc/inventory.md` now, not from memory: the next run in whose scope the page is loops it again;
+- `reference`, `technical`: the `(missing)` elements and their pages, read from `<list>` now, not from memory: the next run in whose scope the page is loops it again;
 - the number of anomalies, with the warning that `<anomalies>` may hold security findings and should be read before the branch is pushed;
 - that "approved" means one independent reader found nothing left, not that the sheets are free of errors;
 - how to look at the site: `cd <site> && npm run start`;
-- how to publish it on GitHub Pages, if the human wants to: copy `<site>/github-pages.yml` to `.github/workflows/` and choose "GitHub Actions" as the source in the repository's Pages settings; a Pages site is public on most plans, even for a private repository. When the other kind's site exists, in the tree or on the other kind's branch, say that both would compete for the repository's one Pages site;
+- how to publish it on GitHub Pages, if the human wants to: copy `<site>/github-pages.yml` to `.github/workflows/` and choose "GitHub Actions" as the source in the repository's Pages settings; a Pages site is public on most plans, even for a private repository. When another kind's site exists, in the tree or on that kind's branch, say that all would compete for the repository's one Pages site. `technical`, word for word: "This documentation describes the inside of the project. A GitHub Pages site is public on most plans: publish this one only if that is acceptable.";
 - this rule, with `<docs>` written out, to paste into the specification of any later change or into the project's agent instructions. It only holds while `critic.withRoborev` is off:
 
   > `functional`: If this change alters behaviour described in `<docs>/`, update the affected sheet in the same change.
   >
   > `reference`: If this change alters the public surface described in `<docs>/`, update the affected page in the same change.
+  >
+  > `technical`: If this change alters the architecture, the bootstrap, the configuration or the tasks described in `docs/technical/`, update the affected page in the same change.
 
   Give the human the kind's line only, without its label.
 
@@ -379,19 +399,19 @@ Code as of commit <hash>.
 - <one-line description> — <path>:<line>
 ```
 
-`reference`: the heading is `## <module> / <page>`, or `## conventions`.
+`reference`: the heading is `## <module> / <page>`, or `## conventions`. `technical`: `## <page>`.
 
-The hash is the latest commit that touches anything but the documentation of either kind:
+The hash is the latest commit that touches anything but the documentation of any kind:
 
 ```sh
-git log -1 --format=%h -- ':/' ':(top,exclude)docs/functional' ':(top,exclude)docs/functional-anomalies.md' ':(top,exclude)docs-site' ':(top,exclude)docs/reference' ':(top,exclude)docs/reference-anomalies.md' ':(top,exclude)docs-reference-site'
+git log -1 --format=%h -- ':/' ':(top,exclude)docs/functional' ':(top,exclude)docs/functional-anomalies.md' ':(top,exclude)docs-site' ':(top,exclude)docs/reference' ':(top,exclude)docs/reference-anomalies.md' ':(top,exclude)docs-reference-site' ':(top,exclude)docs/technical' ':(top,exclude)docs/technical-anomalies.md' ':(top,exclude)docs-technical-site'
 ```
 
 If that prints nothing, use `git rev-parse --short HEAD`.
 
 ## Open questions
 
-`<docs>/open-questions.md` (`reference`: line 2 the kind marker): one section per sheet, under the heading the anomalies file gives it, written after approval and not reviewed. Who it is for and what goes in it: the kind's page rules, "Open questions".
+`<docs>/open-questions.md` (`reference`, `technical`: line 2 the kind marker): one section per sheet, under the heading the anomalies file gives it, written after approval and not reviewed. Who it is for and what goes in it: the kind's page rules, "Open questions".
 
 <!-- Maintainer note: preconditions 1 to 4, and the lines of "Never" on peerloop, on secrets and on running the project's code, are also in skills/doc-audit/SKILL.md. Keep both in step. -->
 
@@ -405,7 +425,7 @@ This section is for an agent started by the session that runs this skill, with a
 
 | Role | You do | You do not |
 |---|---|---|
-| `sheet` | items 1 to 3 of step 7, for the sheet of your form | the preconditions, step 5, the checkpoint, another sheet, the map, the site, the report. You edit `.peerdoc/inventory.md` only as "Fixing" of the reference page rules says |
+| `sheet` | items 1 to 3 of step 7, for the sheet of your form | the preconditions, step 5, the checkpoint, another sheet, the map, the site, the report. You edit `<list>` only as "Fixing" of your kind's page rules says |
 | `map` | step 8 | a sheet, the site, the report |
 | `inventory` | step 5, looking where the kind's page rules say. You write nothing, in the project or in `.git/` | anything else |
 
@@ -425,4 +445,4 @@ A form with `First:`, `Next round:` and `Rounds allowed:` hands you a file in th
 
 A map that needs no change and carries no not-approved marker is not looped: answer `unchanged`. A map that carries it is looped again, like a sheet not approved.
 
-**Your answer.** For a sheet or the map: the form of "One subagent per sheet", "The answer", and nothing more. For the inventory: the table `module | feature | functional sheet | reference page | entry points | surface`, with every row of an existing `.peerdoc/inventory.md` kept; for each sheet of the kind, its state (missing, approved, not approved, to loop again); the names you changed to avoid a collision. With no `Split from:` and several remote branches holding the other kind's pages: their names, and no table.
+**Your answer.** For a sheet or the map: the form of "One subagent per sheet", "The answer", and nothing more. For the inventory: the table `module | feature | functional sheet | reference page | entry points | surface`, with every row of an existing `.peerdoc/inventory.md` kept; for each sheet of the kind, its state (missing, approved, not approved, to loop again); the names you changed to avoid a collision. With no `Split from:` and several remote branches holding the other kind's pages: their names, and no table. `technical`: the table of `pages.md` instead, with every existing row kept, each page's state and the names you changed; never branch names.

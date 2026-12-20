@@ -1,6 +1,6 @@
 # peerdoc
 
-A Claude Code plugin that writes documentation of the project you are in, of two kinds: **functional** documentation, for product and business teams, and a **reference** of its public surface (HTTP API, gRPC, library, command line…), for the developers who write clients of it. Every sheet is checked against the code by an independent, read-only model through [peerloop](https://github.com/piprim/peerloop), and fixed until that Critic approves it.
+A Claude Code plugin that writes documentation of the project you are in, of three kinds: **functional** documentation, for product and business teams; a **reference** of its public surface (HTTP API, gRPC, library, command line…), for the developers who write clients of it; and **technical** documentation (architecture, bootstrap, configuration, tasks), for the developers who work inside the project. Every sheet is checked against the code by an independent, read-only model through [peerloop](https://github.com/piprim/peerloop), and fixed until that Critic approves it.
 
 A second skill checks pages you already wrote (a README, a documentation site) against the code, and lists where they disagree: see "Auditing existing pages".
 
@@ -17,7 +17,7 @@ One independent reader compared the sheet with the code and found nothing left t
 - `agy` (Antigravity), installed and authenticated: it is the Critic.
 - `critic.withRoborev` off in peerloop's configuration. With it on, peerloop's code gate is a general code review that checks nothing against the documentation. If it is on in your user configuration, turn it off for the project alone with a committed `.peerloop.json` at its root: `{ "critic": { "withRoborev": false } }`.
 - Node and network access, for the sites only. Without them you still get the Markdown.
-- A reference site is meant for people outside the project, and a Pages site is public on most plans: a reference page documents only what a client can call or receive, never the deployment wiring of a service (database addresses, internal hosts, the names of the variables that hold its secrets).
+- A reference site is meant for people outside the project, and a Pages site is public on most plans: a reference page documents only what a client can call or receive, never the deployment wiring of a service (database addresses, internal hosts, the names of the variables that hold its secrets). A technical site describes the inside of the project: its pages name internal hosts, data stores and the variables that hold secrets, never a secret value.
 
 > **The Critic sends the code it reads to an outside service.** Do not run peerdoc on code you may not share with it. With `auto` (see "Running unattended"), nobody is asked before the code is sent: running it is the consent. The audit of existing pages sends the code its Critic reads in the same way.
 
@@ -33,18 +33,18 @@ The repository is its own single-plugin marketplace. In Claude Code:
 ## Use
 
 ```
-/peerdoc:write-doc [kind] [language] [module or feature] [sheet path] [auto]
+/peerdoc:write-doc [kind] [language] [scope] [sheet path] [auto]
 ```
 
 All arguments are optional:
 
-- **kind**: `functional` or `reference`, as a word on its own. Without it, a sheet path under `docs/functional/` or `docs/reference/` gives the kind; otherwise it is asked, and with `auto` the run stops (`peerdoc: stopped: no kind given`). One run writes one kind;
+- **kind**: `functional`, `reference` or `technical`, as a word on its own. Without it, a sheet path under `docs/functional/`, `docs/reference/` or `docs/technical/` gives the kind; otherwise it is asked, and with `auto` the run stops (`peerdoc: stopped: no kind given`). One run writes one kind;
 - **language**: the language to write the documentation in (asked once if omitted; later runs keep the language of the existing sheets of the kind). Each kind keeps its own language;
-- **module or feature**: limits the run to it;
+- **scope**: one module or one feature, which limits the run to it; for `technical`, one topic: `architecture`, `bootstrap`, `configuration` or `tasks`;
 - **sheet path**: sends that existing sheet through the review loop again;
-- **auto**: the word on its own. Nobody is there: nothing is asked, and you accept in advance that the code is sent to the Critic's service. See "Running unattended". A module or feature named `auto`, `functional` or `reference` cannot be given as a scope. Once its sheets exist, name one of them, one per run; interactively, give no scope and trim the list.
+- **auto**: the word on its own. Nobody is there: nothing is asked, and you accept in advance that the code is sent to the Critic's service. See "Running unattended". A module or feature named `auto`, `functional`, `reference` or `technical` cannot be given as a scope. Once its sheets exist, name one of them, one per run; interactively, give no scope and trim the list.
 
-The skill lists the sheets it intends to write and waits for your agreement before it starts. After the list, it asks whether to write the sheets itself or with one subagent per sheet. If you forbid commits, it does not ask: it writes the sheets itself. It works on a branch of its own per kind, `peerdoc/functional-doc` or `peerdoc/reference-doc`, commits there, and never merges or pushes. A run started while the other kind's branch is current stops: the new branch would carry its commits.
+The skill lists the sheets it intends to write and waits for your agreement before it starts. After the list, it asks whether to write the sheets itself or with one subagent per sheet. If you forbid commits, it does not ask: it writes the sheets itself. It works on a branch of its own per kind, `peerdoc/functional-doc`, `peerdoc/reference-doc` or `peerdoc/technical-doc`, commits there, and never merges or pushes. A run started while another kind's branch is current stops: the new branch would carry its commits.
 
 ## Running unattended
 
@@ -56,14 +56,14 @@ BASH_DEFAULT_TIMEOUT_MS=4200000 BASH_MAX_TIMEOUT_MS=7200000 CLAUDE_CODE_PRINT_BG
 tail -n 1 /tmp/peerdoc.log
 ```
 
-- **Be on the right branch first**: for a first run, the branch to document; afterwards, the kind's branch (`peerdoc/functional-doc` or `peerdoc/reference-doc`). If it exists and is not the current branch, or the other kind's branch is current, the run stops: it never switches branch on its own.
+- **Be on the right branch first**: for a first run, the branch to document; afterwards, the kind's branch (`peerdoc/functional-doc`, `peerdoc/reference-doc` or `peerdoc/technical-doc`). If it exists and is not the current branch, or another kind's branch is current, the run stops: it never switches branch on its own.
 - **The log is outside the repository.** A file created inside it fails the clean-tree check before the run starts.
 - **The three variables are recommended, not required.** One Critic pass can last an hour, and the Critic may be called twice in one pass. 4200000 ms is 70 minutes; 7200000 ms is the longest the documentation allows.
 - **`auto` is the consent to send the code out.** Nobody is asked.
 - **`Bash` is allowed in full.** None of the narrower rules tried matched: the Critic command starts with a variable assignment in braces, and Claude Code refuses to match such a command against a narrow `Bash(...)` rule. So with nobody watching, the run can execute any shell command the model decides to run. By design it writes files, commits, and runs `npm install` in the site folder. Use it only on a project and a machine where that is acceptable. Starting a subagent needs no permission under `claude -p`.
 - **The skill tells the agent never to run the documented project's own code, commands, scripts or tests**: it reads them. This is an instruction, not a sandbox; it held in the two measured runs. The agent may still run `git` or `node` on throwaway files under `/tmp` to check how those tools behave.
 - **A refused call is not asked about**, because nobody is there. The agent may find another way, or stop.
-- **With `auto`, a sheet path given without a module or feature limits the run to that sheet**, plus the map and the site.
+- **With `auto`, a sheet path given without a scope limits the run to that sheet**, plus the map and the site.
 
 The last line of the output says how it ended:
 
@@ -100,13 +100,25 @@ Any other last line means the run itself died before it could finish (seen: the 
 
 Every file under `docs/reference/` has `<!-- peerdoc:reference -->` on its line 2: a file there without it is yours, and the run stops rather than touch it. The reference pages follow the modules and features of the functional sheets when those exist. A reference page never holds the deployment wiring of a service: database addresses, internal hosts, the names of the variables that hold its secrets.
 
-The working files are in `.peerdoc/`, which git does not see: `.peerdoc/inventory.md` lists the sheets of both kinds.
+**technical**, on `peerdoc/technical-doc`:
+
+| Path | For | Content |
+|---|---|---|
+| `docs/technical/README.md` | the project's developers | map: what the project is made of, the pages in reading order |
+| `docs/technical/<page>.md` | the project's developers | one page per topic, `architecture`, `bootstrap`, `configuration`, `tasks`, when the code has matter for it; a large topic is an overview and one page per group the code gives (`tasks-release.md`) |
+| `docs/technical/open-questions.md` | the maintainers | a "why" no file of the repository states, a pattern name nothing uses, a task nothing calls |
+| `docs/technical-anomalies.md` | developers | defects found in the code on the way, with `path:line` evidence |
+| `docs-technical-site/` | the project's developers | a Docusaurus site that renders `docs/technical/` |
+
+Every file under `docs/technical/` has `<!-- peerdoc:technical -->` on its line 2, with the same effect. A "why" is on a technical page only when the code shows it or a tracked file states it; the steps of the bootstrap page are read in the code, not run. This documentation describes the inside of the project. A GitHub Pages site is public on most plans: publish this one only if that is acceptable.
+
+The working files are in `.peerdoc/`, which git does not see: `.peerdoc/inventory.md` lists the functional sheets and the reference pages, `.peerdoc/technical/pages.md` the technical pages.
 
 The anomalies files are deliberately **not** part of the sites: they can hold unfixed security findings with exact code pointers. Read them before you push the branch.
 
-To look at a site: `cd docs-site && npm run start` (or `docs-reference-site`).
+To look at a site: `cd docs-site && npm run start` (or `docs-reference-site`, `docs-technical-site`).
 
-To publish it on GitHub Pages: copy its `github-pages.yml` to `.github/workflows/`, then choose "GitHub Actions" as the source in the repository's Pages settings. The site is rebuilt on each push to `main` or `master` that touches the documentation. peerdoc never does this for you: a Pages site is public on most plans, even when the repository is private, and that holds for the reference site too. A repository has one Pages site: the two kinds' sites compete for it. For another host, build with `DOCS_URL` and `DOCS_BASE_URL` set to where the site is served.
+To publish it on GitHub Pages: copy its `github-pages.yml` to `.github/workflows/`, then choose "GitHub Actions" as the source in the repository's Pages settings. The site is rebuilt on each push to `main` or `master` that touches the documentation. peerdoc never does this for you: a Pages site is public on most plans, even when the repository is private, and that holds for the reference and technical sites too. A repository has one Pages site: every kind's site competes for it. For another host, build with `DOCS_URL` and `DOCS_BASE_URL` set to where the site is served.
 
 ## Auditing existing pages
 
@@ -145,7 +157,7 @@ Any other last line means the run itself died (seen: the account's usage limit, 
 
 ## Cost
 
-Between 10 and 40 minutes per sheet, most of it the Critic reading the code: 6 to 15 minutes per sheet on a small command-line tool, about 40 on one feature of a web application. Two measurements, not a promise. With subagents the session stays small, so a long list can be done in one run. Written inline, a long list is better done one module per session: git records which sheets are done, and a later run skips them. Two measured unattended functional runs, on a command-line tool: one module of three sheets with the map and the site, 43 minutes; then the nine other sheets and the map, 1 hour 51 minutes. A reference is measured too: a small web service with its command-line tool, client library and gRPC service, ten pages with the conventions, the map and the site, 43 minutes, one or two rounds per page; on the command-line tool above, one module of three pages with the conventions, the map and the site, 40 minutes. One limit, seen once, holds for both kinds: a run limited to one module turns the links to pages not written yet into plain text, so that the site builds, and the later runs do not restore them.
+Between 10 and 40 minutes per sheet, most of it the Critic reading the code: 6 to 15 minutes per sheet on a small command-line tool, about 40 on one feature of a web application. Two measurements, not a promise. With subagents the session stays small, so a long list can be done in one run. Written inline, a long list is better done one module per session: git records which sheets are done, and a later run skips them. Two measured unattended functional runs, on a command-line tool: one module of three sheets with the map and the site, 43 minutes; then the nine other sheets and the map, 1 hour 51 minutes. A reference is measured too: a small web service with its command-line tool, client library and gRPC service, ten pages with the conventions, the map and the site, 43 minutes, one or two rounds per page; on the command-line tool above, one module of three pages with the conventions, the map and the site, 40 minutes. A technical run is not measured. One limit, seen once, holds for every kind: a run limited to one module turns the links to pages not written yet into plain text, so that the site builds, and the later runs do not restore them.
 
 ## Keeping it current
 
@@ -155,9 +167,11 @@ Paste the rule of each kind you use into the spec of any later change, or into y
 
 > If this change alters the public surface described in `docs/reference/`, update the affected page in the same change.
 
+> If this change alters the architecture, the bootstrap, the configuration or the tasks described in `docs/technical/`, update the affected page in the same change.
+
 With peerloop's ordinary code gate, the Critic then checks the sheet against the diff. This only holds while `critic.withRoborev` is off.
 
-A sheet that went stale anyway is sent through the loop again with `/peerdoc:write-doc <kind> <sheet path>`, which fixes it. A reference run also finds an element the code gained since its page was approved, and loops that page again: in the same run, or, when the element turns up while another page is being written, in the next run in whose scope that page is. The audit only reports.
+A sheet that went stale anyway is sent through the loop again with `/peerdoc:write-doc <kind> <sheet path>`, which fixes it. A reference or technical run also finds an element the code gained since its page was approved (a route, a task, a configuration key), and loops that page again: in the same run, or, when the element turns up while another page is being written, in the next run in whose scope that page is. The audit only reports.
 
 ## License
 

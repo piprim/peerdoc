@@ -2,6 +2,8 @@
 
 Date: 2026-12-18, revised the same day after three external reviews (see "Review log"). Status: approved by the user on 2026-12-18, after a builder check and three external reviews; implemented on 2026-12-19, verified in `docs/verification-report.md`, "Two kinds, one command". Size: a project. "My call" marks a choice the user did not make; they approved the document with those calls in it.
 
+2026-12-20: the architecture kind this document names as later is designed in `docs/technical-kind-design.md`.
+
 ## Intent
 
 peerdoc writes functional documentation, for product and business readers. The user also wants a **technical reference of the whole public surface** of a project: every way code or a person outside the project calls it or receives data from it. Their example is a large HTTP API with poor documentation: each endpoint, what it takes and what it returns. A library is another: each exported function or type, with its parameters, results and errors. The user's words: "HTTP API is an example, all public surface should be documented". The readers are developers who write clients of that surface. They read Markdown pages.

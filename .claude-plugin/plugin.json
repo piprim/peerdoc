@@ -2,7 +2,7 @@
   "name": "peerdoc",
   "displayName": "Peerdoc",
   "version": "0.1.0",
-  "description": "Documentation of a project, functional (for product teams) or a reference of its public surface (for client developers), and an audit of its existing pages, each checked against the code by an independent critic (peerloop).",
+  "description": "Documentation of a project, functional (for product teams), a reference of its public surface (for client developers) or technical (for the developers who work inside the project), and an audit of its existing pages, each checked against the code by an independent critic (peerloop).",
   "skills": [
     "./skills"
   ],

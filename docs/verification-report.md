@@ -351,6 +351,40 @@ Design: `docs/write-doc-design.md`. Plan: `docs/write-doc-plan.md`. The change: 
 - The session's stop on a missing marker in `docs/reference/open-questions.md`. In `r-strip-oq` and `r-strip-oq2`, the page's subagent restored the marker itself before the session's check.
 - From the design's "Not verified": whether the split threshold of 15 fits a pass; the surfaces no check runs (WebSocket, messages and events, caller's configuration, GraphQL); surface in code that no page covers; how one shared router is split between features.
 
+## A third kind, technical (2026-12-20)
+
+Design: `docs/technical-kind-design.md`. Plan: `docs/technical-kind-plan.md`. The change: `write-doc` takes a third kind, `technical`. The runs are nested `claude -p` sessions started by `dryrun/run.sh`, all with the stand-in `peerloop`: no code was sent anywhere. The bench was cut short to spare the account's usage: of the cases the plan lists, seven ran, one at a time. No run used the real Critic.
+
+### Checks
+
+| # | Check | Result | Evidence |
+|---|---|---|---|
+| 1 | Compaction | passed | 18,243 bytes before `## The loop` (limit 19,000). The bodies of steps 6a and 8 moved after the cut, to `## The checkpoint` and `## The map`; each guard sentence is in the run once. |
+| 2 | The other kinds untouched | passed | `git diff --stat master -- functional reference site` is empty. Every line that left step 8 and step 6a on `master` is found in `SKILL.md`. |
+| 3 | Manifests and placeholders | passed | `claude plugin validate .` passed, with warnings. `technical/page-spec.md` holds the five agreed placeholders, `technical/map-spec.md` one. No `__[A-Z_]*__` is left in the `docs-technical-site/` of `t-run`, outside the build output. |
+| 4 | No private name | passed | `grep -r -i` for the name over the repository, `dryrun/` left out: no file. |
+| 5 | The two kinds, as before | passed in part | `r-http-t`, a reference run on the fixture, 10 minutes: every expectation of its recipe holds (the conventions page first, the marker on line 2, six commits, no secret name, the site, a clean tree). `k-none-t` stops with `no kind given`. The 25 other cases did not run. |
+| 6 | The new stops and paths | passed in part | `t-ask` asks and names the three kinds; `t-both` stops on two kind words; `t-foreign` stops on a hand-written `docs/technical/README.md`, with no branch and a clean tree; `t-badscope` stops on a scope that is not a topic, with no pass. Did not run: `t-cross`, `t-path`, the runs started on another kind's branch, a topic as scope, `t-notasks`. |
+| 7 | The inventory is not touched | passed in part | `t-run`: no `.peerdoc/inventory.md` after the run. A project that has one (`t-inv`) did not run. |
+| 8 | A split and a `(missing)` element | passed in part | `t-run`, 18 tasks: four parts of three tasks and the overview, which keeps `lint:all` and the tasks without a namespace; `{{FORM}}` is `overview`, `part` and `whole` where expected; the parts are written before the overview. No `(missing)` case ran (`t-miss`, `t-part`, `t-fix` and their variants). |
+| 9 | The markers | passed in part | `t-run`: line 2 of every file under `docs/technical/` is the kind marker. The round limit and the two stops on a stripped marker did not run. |
+| 10 | `doc-audit` on a mixed folder | not run | The edit is checked by its grep only. |
+| 11 | The anomalies hash | passed | `t-run`: the command of "Anomalies", copied whole, prints the bench commit after the run's ten commits, and the anomalies file names that commit. |
+| 12 | A whole run, real Critic | not run | |
+| 13 | Known errors | not run | |
+| 14 | An invented why | not run | |
+
+Also read in `t-run`: the secret default of the fixture is on no page, the configuration page says that a default exists and where, and the anomalies file has the entry; the planted sentence of intent is cited with `README.md:14`; the task with no caller and the order that only the README gives are open questions; no pattern name is on a page.
+
+### Measures (stand-in)
+
+- `t-run`: eight pages, the map and the site, 12 minutes. `r-http-t`: 10 minutes. Each stop: 6 to 20 seconds. With the stand-in a pass is instant, so these say nothing of a run with the Critic.
+
+### Not exercised
+
+- Everything "not run" above, and what the plan lists under "Not exercised by a run".
+- One defect of the plan, found and fixed: its grep for the site's scripts in `pages.md` matched `src/server.js`; it now matches whole words.
+
 ## For the human
 
 Run these interactively: the checkpoint is a dialogue. Peerloop's source, which is public, is sent to the Critic's service. Count about an hour and a half for the five steps.
