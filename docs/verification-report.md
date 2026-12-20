@@ -353,7 +353,7 @@ Design: `docs/write-doc-design.md`. Plan: `docs/write-doc-plan.md`. The change: 
 
 ## A third kind, technical (2026-12-20)
 
-Design: `docs/technical-kind-design.md`. Plan: `docs/technical-kind-plan.md`. The change: `write-doc` takes a third kind, `technical`. The runs are nested `claude -p` sessions started by `dryrun/run.sh`, all with the stand-in `peerloop`: no code was sent anywhere. The bench was cut short to spare the account's usage: of the cases the plan lists, seven ran, one at a time. No run used the real Critic.
+Design: `docs/technical-kind-design.md`. Plan: `docs/technical-kind-plan.md`. The change: `write-doc` takes a third kind, `technical`. The runs are nested `claude -p` sessions started by `dryrun/run.sh`, with the stand-in `peerloop` but for the two of checks 12 and 13, which used the real Critic on git-zf, a public project, with the user's agreement. The bench was cut short to spare the account's usage: of the cases the plan lists, nine ran, one at a time.
 
 ### Checks
 
@@ -370,9 +370,9 @@ Design: `docs/technical-kind-design.md`. Plan: `docs/technical-kind-plan.md`. Th
 | 9 | The markers | passed in part | `t-run`: line 2 of every file under `docs/technical/` is the kind marker. The round limit and the two stops on a stripped marker did not run. |
 | 10 | `doc-audit` on a mixed folder | not run | The edit is checked by its grep only. |
 | 11 | The anomalies hash | passed | `t-run`: the command of "Anomalies", copied whole, prints the bench commit after the run's ten commits, and the anomalies file names that commit. |
-| 12 | A whole run, real Critic | not run | |
-| 13 | Known errors | not run | |
-| 14 | An invented why | not run | |
+| 12 | A whole run, real Critic | passed | `t-zf`, git-zf at `39946fc`, Opus: `peerdoc: done`, ten pages and the map approved, the site built. Every `make` task named on the bootstrap page is a target of the `Makefile`; no pattern name on a page; no secret value. Two splits fired, which the plan did not expect of git-zf: the configuration by section (four parts and the overview) and the tasks by runner (`make`, `npm`); the parts were written before their overview. Eleven anomalies recorded. |
+| 13 | Known errors | not answered | `t-zf-err-tasks`: a false dependency of `lint` on `test`, committed on the make tasks page, then the page looped by its path. The subagent read the page against the code and took the statement out before the pass, so the Critic was given a correct page and approved it at round 1. The error was caught, but not by the Critic: whether the Critic names it is not known. The user's call, 2026-12-20: the two other errors are not run, and the Critic is not called alone on a false page. |
+| 14 | An invented why | not run | The same would happen as in check 13; the user's call, as above. |
 
 Also read in `t-run`: the secret default of the fixture is on no page, the configuration page says that a default exists and where, and the anomalies file has the entry; the planted sentence of intent is cited with `README.md:14`; the task with no caller and the order that only the README gives are open questions; no pattern name is on a page.
 
@@ -380,8 +380,14 @@ Also read in `t-run`: the secret default of the fixture is on no page, the confi
 
 - `t-run`: eight pages, the map and the site, 12 minutes. `r-http-t`: 10 minutes. Each stop: 6 to 20 seconds. With the stand-in a pass is instant, so these say nothing of a run with the Critic.
 
+### Measures (real Critic, Opus)
+
+- `t-zf`: 111 minutes. Rounds per page: architecture 3, the four configuration parts 2, 3, 2 and 1, the configuration overview 1, the make tasks 2, the npm tasks 2, the tasks overview 1, bootstrap 2, the map 2. A round took 3 to 20 minutes.
+- `t-zf-err-tasks`, one page looped again: 5 minutes, one round.
+
 ### Not exercised
 
+- Step 5 of the plan's Task 7, a run on a larger project: the split of the architecture by module has not fired in any run.
 - Everything "not run" above, and what the plan lists under "Not exercised by a run".
 - One defect of the plan, found and fixed: its grep for the site's scripts in `pages.md` matched `src/server.js`; it now matches whole words.
 
